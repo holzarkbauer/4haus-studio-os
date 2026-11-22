@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, Mic2, Search, Sparkles, LayoutTemplate, MessageCircle } from 'lucide-react';
-import { CheckoutCard, FaqList, IncludedList, LangSwitch, Logo, SalesFooter, VslFrame } from './SalesParts';
+import { CheckoutCard, FaqList, IncludedList, LangSwitch, Logo, PreviewWindow, SalesFooter, VslFrame } from './SalesParts';
 import { OFFER, STEPS, TESTIMONIALS, type L } from './offer';
 
 // 4haus.us/landing — sales page del Plan Creador (7 USD/mes) con video de ventas (VSL).
@@ -13,6 +13,7 @@ export function SalesLanding({ lang, onSetLang }: { lang: L; onSetLang: (l: L) =
     document.title = t(`4haus Studio — Empieza por ${OFFER.price} USD`, `4haus Studio — Start for ${OFFER.price} USD`);
   }, [lang]);
 
+  const [zoom, setZoom] = useState<{ title: string; src: string } | null>(null);
   const goBuy = () => document.getElementById('empezar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   const features = [
@@ -107,6 +108,8 @@ export function SalesLanding({ lang, onSetLang }: { lang: L; onSetLang: (l: L) =
         </div>
       </header>
 
+      {zoom && <PreviewWindow lang={lang} title={zoom.title} src={zoom.src} kind="image" onClose={() => setZoom(null)} />}
+
       {/* Es momento de… */}
       <section className="mx-auto grid max-w-5xl gap-8 px-5 py-20 sm:px-8 md:grid-cols-[1fr_1.2fr]">
         <h2 className="s-display text-4xl font-semibold leading-[1.05]">
@@ -137,7 +140,7 @@ export function SalesLanding({ lang, onSetLang }: { lang: L; onSetLang: (l: L) =
         </div>
         <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s, i) => (
-            <li key={s.title.es} className={`relative flex min-h-[230px] flex-col justify-end overflow-hidden rounded-3xl border p-6 ${i === 0 ? 'border-transparent bg-[var(--s-red)] text-white' : 'border-[var(--s-line)] bg-white'}`}>
+            <li key={s.title.es} className={`s-card relative flex min-h-[230px] flex-col justify-end overflow-hidden rounded-3xl border p-6 ${i === 0 ? 'border-transparent bg-[var(--s-red)] text-white' : 'border-[var(--s-line)] bg-white'}`}>
               {i === 0 && <Sparkles className="absolute right-5 top-5 h-10 w-10 text-white/35" aria-hidden="true" />}
               <span className={`relative text-sm font-semibold ${i === 0 ? 'text-white/80' : 'text-[var(--s-red)]'}`}>{t('Paso', 'Step')} {i + 1}</span>
               <span className="s-display relative mt-1 text-2xl font-semibold">{s.title[lang]}</span>
@@ -159,7 +162,7 @@ export function SalesLanding({ lang, onSetLang }: { lang: L; onSetLang: (l: L) =
             </p>
           </div>
           {features.map((f, i) => (
-            <article key={f.title} className="grid items-center gap-8 overflow-hidden rounded-[32px] border border-[var(--s-line)] p-6 sm:p-10 md:grid-cols-2">
+            <article key={f.title} className="s-card grid items-center gap-8 overflow-hidden rounded-[32px] border border-[var(--s-line)] p-6 sm:p-10 md:grid-cols-2">
               <div className={i % 2 ? 'md:order-2' : ''}>
                 <f.icon className="h-6 w-6 text-[var(--s-red)]" />
                 <h3 className="s-display mt-3 text-3xl font-semibold leading-tight">{f.title}</h3>
@@ -170,7 +173,9 @@ export function SalesLanding({ lang, onSetLang }: { lang: L; onSetLang: (l: L) =
                   ))}
                 </ul>
               </div>
-              <img src={f.img} alt="" loading="lazy" className="w-full rounded-2xl border border-[var(--s-line)] shadow-[0_24px_60px_-30px_rgba(0,0,0,.35)]" />
+              <button type="button" onClick={() => setZoom({ title: f.title, src: f.img })} aria-label={t('Ver imagen en grande', 'View larger image')} className="group overflow-hidden rounded-2xl border border-[var(--s-line)] shadow-[0_24px_60px_-30px_rgba(0,0,0,.35)] cursor-zoom-in">
+                <img src={f.img} alt="" loading="lazy" className="s-zoom w-full" />
+              </button>
             </article>
           ))}
         </div>

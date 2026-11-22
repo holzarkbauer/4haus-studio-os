@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Play, X } from 'lucide-react';
-import { FaqList, LangSwitch, Logo, SalesFooter, VslFrame } from './SalesParts';
+import { FaqList, LangSwitch, Logo, PreviewWindow, SalesFooter, VslFrame } from './SalesParts';
 import { OFFER, SHOWCASE, TESTIMONIALS, type L } from './offer';
 
 // Home de 4haus.us, diseñado para vender: aviso arriba, portada oscura con titular grande,
@@ -18,6 +18,7 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
   const [banner, setBanner] = useState(true);
   const [openItem, setOpenItem] = useState(0);
   const [showVideo, setShowVideo] = useState(false);
+  const [preview, setPreview] = useState<{ title: string; src: string } | null>(null);
 
   useEffect(() => {
     document.title = t('4haus Studio — Crea webs con IA y véndelas', '4haus Studio — Create websites with AI and sell them');
@@ -106,6 +107,8 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
         </div>
       )}
 
+      {preview && <PreviewWindow lang={lang} title={preview.title} src={preview.src} onClose={() => setPreview(null)} onUse={onOpenApp} />}
+
       {/* Para quién y qué logras */}
       <section className="mx-auto max-w-5xl px-5 pt-20 sm:px-8">
         <h2 className="s-display mx-auto max-w-3xl text-center text-3xl font-semibold leading-tight sm:text-[42px]">
@@ -116,8 +119,10 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
           {t('Los negocios de tu ciudad necesitan una web que les traiga clientes. Con 4haus le muestras la maqueta en la primera llamada, ajustas lo que pida y la entregas el mismo día.', 'The businesses in your city need a website that brings them clients. With 4haus you show the mockup on the first call, adjust what they ask for and deliver it the same day.')}
         </p>
         <div className="mt-10 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {SHOWCASE.map((s, i) => (
-            <img key={s.src} src={s.src} alt={s.name[lang]} className={`aspect-[16/10] h-full w-full rounded-xl object-cover ${i === 0 ? 'col-span-2 row-span-2' : ''}`} />
+          {SHOWCASE.slice(0, 5).map((s, i) => (
+            <button key={s.src} type="button" onClick={() => setPreview({ title: s.name[lang], src: s.src.replace('/landing/tpl-', '/templates/').replace('.jpg', '.html') })} aria-label={`${t('Ver en vivo', 'View live')}: ${s.name[lang]}`} className={`group overflow-hidden rounded-xl cursor-pointer ${i === 0 ? 'col-span-2 row-span-2' : ''}`}>
+              <img src={s.src} alt={s.name[lang]} className="s-zoom aspect-[16/10] h-full w-full object-cover" />
+            </button>
           ))}
         </div>
         <div className="mx-auto mt-12 max-w-3xl">
@@ -142,7 +147,7 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
 
       {/* Fundador */}
       <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-        <div className="grid overflow-hidden rounded-[28px] md:grid-cols-[1fr_1.75fr]">
+        <div className="s-card grid overflow-hidden rounded-[28px] md:grid-cols-[1fr_1.75fr]">
           <img src="/images/founder.jpg" alt="José Trujillo" className="h-full min-h-[300px] w-full object-cover" />
           <div className="bg-[var(--s-amber)] p-8 sm:p-12">
             <p className="text-sm font-semibold">{t('Conoce a tu mentor', 'Meet your mentor')}</p>
@@ -187,13 +192,13 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
             {SHOWCASE.map((s) => {
               const file = s.src.replace('/landing/tpl-', '/templates/').replace('.jpg', '.html');
               return (
-                <a key={s.src} href={file} target="_blank" rel="noopener noreferrer" className="group w-[300px] shrink-0 snap-start overflow-hidden rounded-2xl bg-white">
-                  <img src={s.src} alt="" className="aspect-[16/10] w-full object-cover" />
+                <button key={s.src} type="button" onClick={() => setPreview({ title: s.name[lang], src: file })} className="s-card group w-[300px] shrink-0 snap-start overflow-hidden rounded-2xl bg-white text-left cursor-pointer">
+                  <span className="block overflow-hidden"><img src={s.src} alt="" className="s-zoom aspect-[16/10] w-full object-cover" /></span>
                   <span className="flex items-center justify-between p-4 font-semibold">
                     {s.name[lang]}
                     <span className="text-sm font-medium text-[var(--s-red)] group-hover:underline">{t('Ver en vivo', 'View live')}</span>
                   </span>
-                </a>
+                </button>
               );
             })}
           </div>
@@ -212,7 +217,7 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
 
       {/* Precios */}
       <section id="precios" className="mx-auto grid max-w-6xl gap-4 px-5 py-20 sm:px-8 lg:grid-cols-3">
-        <div className="relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-[24px] bg-black p-8 text-white">
+        <div className="s-card relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-[24px] bg-black p-8 text-white">
           <div className="absolute inset-0 opacity-80" style={{ background: 'radial-gradient(90% 70% at 100% 100%, #e5383b 0%, rgba(229,56,59,.25) 40%, transparent 70%)' }} aria-hidden="true" />
           <div className="relative">
             <h2 className="s-display text-5xl font-light leading-[1]" style={{ letterSpacing: '-0.04em' }}>{t('Tu primera web, gratis', 'Your first website, free')}</h2>
@@ -220,7 +225,7 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
           </div>
           <button type="button" onClick={onOpenApp} className="s-btn-amber relative self-start">{t('Crear gratis', 'Create free')} <ArrowRight className="h-4 w-4" /></button>
         </div>
-        <div className="flex flex-col rounded-[24px] border-2 border-[var(--s-red)] bg-[#fff7f6] p-8">
+        <div className="s-card flex flex-col rounded-[24px] border-2 border-[var(--s-red)] bg-[#fff7f6] p-8">
           <p className="text-sm font-semibold text-[var(--s-red)]">{t('Para creadores', 'For creators')}</p>
           <h3 className="s-display mt-1 text-3xl font-semibold">{t('Plan Creador', 'Creator plan')}</h3>
           <p className="mt-4"><span className="s-display text-4xl font-bold">{OFFER.price} USD</span> <span className="text-[var(--s-muted)]">{t('/ mes', '/ month')}</span></p>
@@ -231,7 +236,7 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
           </ul>
           <button type="button" onClick={toLanding} className="s-btn-red mt-8 w-full">{t('Elegir Plan Creador', 'Choose Creator plan')}</button>
         </div>
-        <div className="flex flex-col rounded-[24px] border border-[var(--s-line)] p-8">
+        <div className="s-card flex flex-col rounded-[24px] border border-[var(--s-line)] p-8">
           <p className="text-sm font-semibold text-[var(--s-muted)]">{t('Para empresas', 'For businesses')}</p>
           <h3 className="s-display mt-1 text-3xl font-semibold">{t('Te la hacemos', 'We build it for you')}</h3>
           <p className="mt-4"><span className="text-[var(--s-muted)]">{t('desde', 'from')}</span> <span className="s-display text-4xl font-bold">500 USD</span></p>

@@ -25,6 +25,18 @@ interface HomeTemplate {
 // Orden de la galería: primero las portadas 3D premium.
 export const HOME_TEMPLATES: HomeTemplate[] = [
   {
+    id: 'cinematica-4d',
+    category: 'premium3d',
+    name: { es: 'Cinemática 4D (foto en movimiento)', en: 'Cinematic 4D (moving photo)' },
+    description: { es: 'Una fotografía que avanza y se acerca mientras haces scroll', en: 'A photo that moves and zooms in as you scroll' },
+    image: '/templates/thumbs/portada-cinematica-scroll.jpg',
+    liveUrl: '/templates/portada-cinematica-scroll.html',
+    prompt: {
+      es: 'Crea una web cinematográfica para mi negocio. La portada es una fotografía en movimiento a pantalla completa que avanza cuadro a cuadro y se acerca mientras el visitante hace scroll, con grano sutil y viñeta oscura. Titular enorme abajo a la izquierda que cambia en 3 capítulos, un párrafo corto arriba a la derecha y un botón con flecha cuadrada abajo a la derecha. Abajo, una barra de avance con botón de pausa. Después, 3 servicios en tarjetas oscuras y un cierre en un panel de cristal con llamada a la acción y enlaces. Usa las fotos o el video del cliente [adjuntos].',
+      en: 'Create a cinematic website for my business. The hero is a full-screen moving photo that advances frame by frame and zooms in as the visitor scrolls, with subtle grain and dark vignette. Huge headline bottom left that changes across 3 chapters, a short paragraph top right and a square-arrow button bottom right. A progress bar with a pause button along the bottom. Then 3 services in dark cards and a closing glass panel with a call to action and links. Use the client’s photos or video [attached].',
+    },
+  },
+  {
     id: 'casa-de-cristal',
     category: 'premium3d',
     name: { es: 'Casa de cristal (scroll 3D)', en: 'Glass house (3D scroll)' },

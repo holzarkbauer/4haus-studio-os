@@ -93,6 +93,7 @@ export const FAQ: { q: T2; a: T2 }[] = [
 export const TESTIMONIALS: { name: string; role: T2; quote: T2; photo?: string }[] = [];
 
 export const SHOWCASE = [
+  { src: '/landing/tpl-portada-cinematica-scroll.jpg', name: { es: 'Cinemática 4D', en: 'Cinematic 4D' } },
   { src: '/landing/tpl-home-4haus-cristal.jpg', name: { es: 'Estudio de IA', en: 'AI studio' } },
   { src: '/landing/tpl-portada-producto-tech.jpg', name: { es: 'Producto tecnológico', en: 'Tech product' } },
   { src: '/landing/tpl-portada-ingenieria-precision.jpg', name: { es: 'Ingeniería', en: 'Engineering' } },

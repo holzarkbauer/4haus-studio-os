@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Brisa Roofing — Techos que resisten huracanes</title>
+<meta name="description" content="Plantilla 4haus: portada cinematográfica que avanza al hacer scroll." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* Plantilla "Cinemática 4D": una fotografía en movimiento que avanza con el scroll.
+     Cambia el negocio en los textos y las fotos en FRAMES (o usa un video propio). */
+  :root {
+    --ink: #f3efe9;
+    --ink-soft: rgba(243, 239, 233, .72);
+    --line: rgba(243, 239, 233, .16);
+    --accent: #ff3d6e;
+    --glass: rgba(28, 24, 22, .62);
+    --sans: 'Manrope', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { background: #000; }
+  body { font-family: var(--sans); color: var(--ink); background: #000; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* Escena fija: la foto en movimiento */
+  .stage { position: fixed; inset: 0; overflow: hidden; z-index: 0; }
+  .stage canvas { position: absolute; inset: -6%; width: 112%; height: 112%; will-change: transform; }
+  .stage::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 55%, rgba(0,0,0,.78) 100%),
+      radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%); }
+  .grain { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .08; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  /* Barra superior */
+  .nav { transition: background .3s, backdrop-filter .3s; }
+  .nav.solid { background: rgba(10,9,8,.72); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 22px clamp(18px, 4vw, 48px); }
+  .brand { font-family: var(--mono); font-weight: 500; letter-spacing: .32em; font-size: 15px; }
+  .nav nav { display: flex; gap: 28px; font-size: 14px; color: var(--ink-soft); }
+  .nav nav a:hover { color: var(--ink); }
+  .nav .pill { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; border: 1px solid var(--line); padding: 10px 16px; transition: background .2s, color .2s; }
+  .nav .pill:hover { background: var(--ink); color: #000; }
+
+  /* Capítulos: el scroll recorre la escena */
+  .track { position: relative; z-index: 2; height: 420vh; }
+  .hud { position: sticky; top: 0; height: 100vh; padding: 0 clamp(18px, 4vw, 48px); }
+  .lede { position: absolute; top: 18vh; right: clamp(18px, 4vw, 48px); max-width: 380px; text-align: right; font-size: clamp(15px, 1.25vw, 18px); line-height: 1.45; color: var(--ink-soft); }
+  .lede b { color: var(--ink); font-weight: 600; }
+  .lede, .title { text-shadow: 0 2px 24px rgba(0,0,0,.45); }
+  .titles { position: absolute; left: clamp(18px, 4vw, 48px); bottom: 15vh; right: 30%; }
+  .title { position: absolute; left: 0; bottom: 0; font-weight: 500; font-size: clamp(44px, 7.2vw, 112px); line-height: .98; letter-spacing: -0.035em;
+    opacity: 0; transform: translateY(40px); transition: opacity .7s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+  .title.on { opacity: 1; transform: none; }
+  .title span { display: block; }
+  .cta { position: absolute; right: clamp(18px, 4vw, 48px); bottom: calc(15vh + 6px); display: flex; }
+  .btn { display: inline-flex; align-items: center; gap: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+  .btn .label { background: rgba(255,255,255,.08); backdrop-filter: blur(10px); border: 1px solid var(--line); padding: 16px 20px; transition: background .2s, color .2s; }
+  .btn .arrow { width: 50px; display: grid; place-items: center; border: 1px solid var(--line); border-left: 0; align-self: stretch; transition: background .2s, color .2s; }
+  .btn:hover .label, .btn:hover .arrow { background: var(--ink); color: #000; }
+  .btn:hover .arrow svg { transform: translateX(3px); }
+  .btn svg { transition: transform .2s; }
+  .btn.solid .label, .btn.solid .arrow { background: var(--ink); color: #000; border-color: var(--ink); }
+  .btn.solid:hover .label, .btn.solid:hover .arrow { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .timeline { position: absolute; left: clamp(18px, 4vw, 48px); right: clamp(18px, 4vw, 48px); bottom: 5vh; display: flex; align-items: center; gap: 18px; }
+  .play { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--ink); color: #000; display: grid; place-items: center; cursor: pointer; flex: none; transition: transform .2s; }
+  .play:hover { transform: scale(1.06); }
+  .bar { flex: 1; height: 6px; background: rgba(255,255,255,.85); border-radius: 99px; overflow: hidden; cursor: pointer; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; }
+  .chapter { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--ink-soft); min-width: 64px; text-align: right; }
+
+  /* Servicios */
+  .services { position: relative; z-index: 2; padding: 12vh clamp(18px, 4vw, 48px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); }
+  .service { background: rgba(10, 9, 8, .82); backdrop-filter: blur(14px); padding: 40px 32px 48px; min-height: 300px; display: flex; flex-direction: column; justify-content: space-between; transition: background .25s; }
+  .service:hover { background: rgba(28, 24, 22, .9); }
+  .service small { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--accent); }
+  .service h3 { font-weight: 500; font-size: 30px; letter-spacing: -0.02em; margin: 18px 0 10px; }
+  .service p { color: var(--ink-soft); line-height: 1.5; }
+  .service a { margin-top: 28px; font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; border-bottom: 1px solid var(--line); align-self: flex-start; padding-bottom: 4px; transition: border-color .2s, color .2s; }
+  .service a:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Cierre en cristal */
+  .close { position: relative; z-index: 2; padding: 16vh clamp(12px, 4vw, 48px) 6vh; }
+  .glass { max-width: 1180px; margin: 0 auto; background: var(--glass); backdrop-filter: blur(22px) saturate(1.1); border: 1px solid var(--line); padding: clamp(28px, 5vw, 64px); }
+  .glass .head { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; padding-bottom: 48px; border-bottom: 1px solid var(--line); }
+  .glass h2 { font-weight: 500; font-size: clamp(32px, 4.2vw, 56px); line-height: 1.02; letter-spacing: -0.03em; }
+  .cols { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 32px; padding: 44px 0; border-bottom: 1px solid var(--line); }
+  .cols p { color: var(--ink-soft); font-size: 14px; line-height: 1.5; max-width: 260px; margin-top: 14px; }
+  .cols h4 { font-family: var(--mono); font-weight: 400; font-size: 10px; letter-spacing: .16em; color: rgba(243,239,233,.45); margin-bottom: 16px; }
+  .cols a { display: block; font-size: 15px; margin-bottom: 10px; color: var(--ink-soft); transition: color .2s; }
+  .cols a:hover { color: var(--ink); }
+  .legal { display: flex; justify-content: space-between; padding-top: 22px; font-family: var(--mono); font-size: 10px; letter-spacing: .14em; color: rgba(243,239,233,.45); }
+  .legal a:hover { color: var(--ink); }
+
+  @media (max-width: 860px) {
+    .nav nav { display: none; }
+    .titles { right: clamp(18px, 4vw, 48px); bottom: 26vh; }
+    .lede { top: 14vh; left: clamp(18px, 4vw, 48px); right: clamp(18px, 4vw, 48px); max-width: none; text-align: left; }
+    .cta { left: clamp(18px, 4vw, 48px); right: auto; bottom: 14vh; }
+    .services { grid-template-columns: 1fr; }
+    .cols { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .title { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="stage" aria-hidden="true"><canvas id="scene"></canvas></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a href="#" class="brand">BRISA</a>
+    <nav aria-label="Principal">
+      <a href="#servicios">Servicios</a>
+      <a href="#servicios">Proyectos</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+    <a href="#contacto" class="pill">INSPECCIÓN GRATIS</a>
+  </header>
+
+  <main>
+    <section class="track" id="track" aria-label="Presentación">
+      <div class="hud">
+        <p class="lede" id="lede">Techos para hogares y negocios en Miami, hechos para la temporada de huracanes. <b>Protegemos lo que más quieres.</b></p>
+        <div class="titles" aria-live="polite">
+          <h1 class="title on" data-i="0"><span>Techos Que Resisten</span><span>Huracanes</span></h1>
+          <p class="title" data-i="1"><span>Inspección Gratis</span><span>En 24 Horas</span></p>
+          <p class="title" data-i="2"><span>Hecho Para La</span><span>Costa De Florida</span></p>
+        </div>
+        <div class="cta">
+          <a class="btn" href="#servicios"><span class="label">Explora nuestros techos</span><span class="arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        </div>
+        <div class="timeline">
+          <button class="play" id="play" type="button" aria-label="Pausar el movimiento" aria-pressed="false">
+            <svg id="icon-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg id="icon-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <div class="bar" id="bar" role="slider" aria-label="Avance de la presentación" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i id="fill"></i></div>
+          <span class="chapter" id="chapter">01 / 03</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="services" id="servicios" aria-label="Servicios">
+      <article class="service"><div><small>TECHOS NUEVOS</small><h3>Instalación completa</h3><p>Teja, metal o techo plano, con materiales aprobados para zonas de huracanes.</p></div><a href="#contacto">Pedir presupuesto</a></article>
+      <article class="service"><div><small>REPARACIÓN</small><h3>Daños por tormenta</h3><p>Revisamos tu techo, documentamos el daño y te ayudamos con el reclamo al seguro.</p></div><a href="#contacto">Agendar revisión</a></article>
+      <article class="service"><div><small>MANTENIMIENTO</small><h3>Revisión anual</h3><p>Una visita al año para detectar filtraciones antes de que se conviertan en un problema.</p></div><a href="#contacto">Ver planes</a></article>
+    </section>
+
+    <section class="close" id="contacto" aria-label="Contacto">
+      <div class="glass">
+        <div class="head">
+          <h2>¿Listo Para Proteger<br />Tu Hogar Esta Temporada?</h2>
+          <a class="btn solid" href="tel:+13050000000"><span class="label">Agenda tu inspección</span><span class="arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        </div>
+        <div class="cols">
+          <div><span class="brand">BRISA</span><p>Techos residenciales y comerciales en Miami-Dade y Broward.</p></div>
+          <div><h4>EMPRESA</h4><a href="#">Nosotros</a><a href="#">Proyectos</a><a href="#">Contacto</a></div>
+          <div><h4>SERVICIOS</h4><a href="#servicios">Techos nuevos</a><a href="#servicios">Reparación</a><a href="#servicios">Mantenimiento</a></div>
+          <div><h4>CONECTA</h4><a href="#">Instagram</a><a href="#">Facebook</a><a href="#">WhatsApp</a></div>
+        </div>
+        <div class="legal"><span>2026 BRISA. TODOS LOS DERECHOS RESERVADOS.</span><span><a href="#">PRIVACIDAD</a> &nbsp; <a href="#">TÉRMINOS</a></span></div>
+      </div>
+    </section>
+  </main>
+
+<script>
+/* La "fotografía en 4 dimensiones": una secuencia de fotos que avanza con el scroll (tiempo),
+   con acercamiento y desplazamiento suave (profundidad). Si no hay scroll, avanza sola;
+   el botón la pausa. */
+(() => {
+  const FRAMES = Array.from({ length: 68 }, (_, i) => `/templates/cinematica/f${String(i + 1).padStart(3, '0')}.jpg`);
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  const track = document.getElementById('track');
+  const fill = document.getElementById('fill');
+  const bar = document.getElementById('bar');
+  const chapterEl = document.getElementById('chapter');
+  const titles = [...document.querySelectorAll('.title')];
+  const playBtn = document.getElementById('play');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const imgs = FRAMES.map((src) => { const im = new Image(); im.src = src; return im; });
+
+  let drift = 0, playing = !reduce, lastT = 0, current = -1;
+
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = canvas.clientWidth * dpr;
+    canvas.height = canvas.clientHeight * dpr;
+    current = -1;
+  }
+  function draw(index) {
+    const im = imgs[index];
+    if (!im || !im.complete || !im.naturalWidth) return false;
+    const cw = canvas.width, ch = canvas.height;
+    const s = Math.max(cw / im.naturalWidth, ch / im.naturalHeight);
+    const w = im.naturalWidth * s, h = im.naturalHeight * s;
+    ctx.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h);
+    return true;
+  }
+  function progress() {
+    const r = track.getBoundingClientRect();
+    const total = track.offsetHeight - innerHeight;
+    return Math.min(1, Math.max(0, -r.top / total));
+  }
+  function frame(t) {
+    const dt = lastT ? (t - lastT) / 1000 : 0;
+    lastT = t;
+    if (playing) drift = (drift + dt * 0.06) % 1; // avance lento cuando nadie hace scroll
+    const p = progress();
+    const pos = (p * 0.85 + drift * 0.15) % 1;
+    const idx = Math.min(FRAMES.length - 1, Math.floor(pos * FRAMES.length));
+    if (idx !== current && draw(idx)) current = idx;
+    // profundidad: acercamiento y desplazamiento
+    const scale = 1.12 - p * 0.1;
+    canvas.style.transform = `translate3d(0, ${p * -3}%, 0) scale(${scale})`;
+    fill.style.width = `${p * 100}%`;
+    bar.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+    const ch = Math.min(titles.length - 1, Math.floor(p * titles.length * 0.999));
+    titles.forEach((el, i) => el.classList.toggle('on', i === ch));
+    chapterEl.textContent = `0${ch + 1} / 0${titles.length}`;
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  playBtn.addEventListener('click', () => {
+    playing = !playing;
+    playBtn.setAttribute('aria-pressed', String(!playing));
+    playBtn.setAttribute('aria-label', playing ? 'Pausar el movimiento' : 'Reanudar el movimiento');
+    document.getElementById('icon-pause').style.display = playing ? '' : 'none';
+    document.getElementById('icon-play').style.display = playing ? 'none' : '';
+  });
+  function seek(clientX) {
+    const r = bar.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    scrollTo({ top: track.offsetTop + p * (track.offsetHeight - innerHeight), behavior: 'smooth' });
+  }
+  bar.addEventListener('click', (e) => seek(e.clientX));
+  bar.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      scrollBy({ top: (e.key === 'ArrowRight' ? 1 : -1) * innerHeight * 0.5, behavior: 'smooth' });
+    }
+  });
+  const navEl = document.querySelector('.nav');
+  addEventListener('scroll', () => navEl.classList.toggle('solid', scrollY > track.offsetHeight - innerHeight), { passive: true });
+  addEventListener('resize', resize);
+  imgs[0].onload = () => { resize(); draw(0); };
+  resize();
+  if (reduce) { addEventListener('scroll', () => frame(0), { passive: true }); }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

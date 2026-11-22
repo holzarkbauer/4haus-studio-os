@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, ChevronDown, Loader2, Lock, Play } from 'lucide-react';
+import { Check, ChevronDown, Loader2, Lock, Play, X } from 'lucide-react';
 import { FAQ, INCLUDED, OFFER, type L } from './offer';
 
 // Piezas compartidas por el home y la sales page.
@@ -221,5 +221,60 @@ export function SalesFooter({ lang }: { lang: L }) {
         )}
       </div>
     </footer>
+  );
+}
+
+/**
+ * Ventana para ver una plantilla en vivo (o una imagen en grande) sin salir de la página.
+ * Se cierra con Esc, con la X o tocando fuera.
+ */
+export function PreviewWindow({ lang, title, src, kind = 'page', onClose, onUse }: { lang: L; title: string; src: string; kind?: 'page' | 'image'; onClose: () => void; onUse?: () => void }) {
+  const t = (es: string, en: string) => (lang === 'en' ? en : es);
+  const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <div className="s-modal-in flex h-full max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white" onClick={(e) => e.stopPropagation()}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--s-line)] px-4 py-3">
+          <p className="font-semibold">{title}</p>
+          <div className="flex items-center gap-2">
+            {kind === 'page' && (
+              <div role="group" aria-label={t('Vista', 'View')} className="flex rounded-full bg-black/[0.06] p-0.5 text-xs font-semibold">
+                {(['desktop', 'mobile'] as const).map((d) => (
+                  <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`rounded-full px-3 py-1 cursor-pointer ${device === d ? 'bg-black text-white' : 'text-black/60'}`}>
+                    {d === 'desktop' ? t('Computadora', 'Desktop') : t('Celular', 'Mobile')}
+                  </button>
+                ))}
+              </div>
+            )}
+            {kind === 'page' && (
+              <a href={src} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[var(--s-line)] px-3 py-1.5 text-xs font-semibold hover:bg-black/[0.04]">{t('Abrir en otra pestaña', 'Open in new tab')}</a>
+            )}
+            {onUse && (
+              <button type="button" onClick={onUse} className="s-btn-red !px-4 !py-1.5 text-xs">{t('Crear una web así', 'Create a site like this')}</button>
+            )}
+            <button type="button" onClick={onClose} aria-label={t('Cerrar', 'Close')} className="rounded-full p-1.5 hover:bg-black/[0.06] cursor-pointer">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-1 items-center justify-center overflow-hidden bg-[var(--s-paper)]">
+          {kind === 'image' ? (
+            <img src={src} alt={title} className="max-h-full max-w-full object-contain" />
+          ) : (
+            <iframe title={title} src={src} className={`h-full border-0 bg-black transition-[width] duration-300 ${device === 'mobile' ? 'w-[390px] max-w-full rounded-xl my-3 shadow-xl' : 'w-full'}`} />
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
