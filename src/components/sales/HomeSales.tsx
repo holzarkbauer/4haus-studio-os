@@ -45,6 +45,28 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
   const [navSolid, setNavSolid] = useState(false);
   const [preview, setPreview] = useState<{ title: string; src: string } | null>(null);
   const [openFaq, setOpenFaq] = useState(0);
+  const [business, setBusiness] = useState('');
+  const [demoError, setDemoError] = useState('');
+
+  // Demostración en vivo: escribe el negocio y entra a 4haus Studio con la maqueta ya creándose.
+  const startDemo = (e: React.FormEvent) => {
+    e.preventDefault();
+    const b = business.trim();
+    if (b.length < 3) {
+      setDemoError(t('Escribe qué negocio es, por ejemplo: pizzería en Miraflores.', 'Type the business, for example: pizzeria in Miami.'));
+      return;
+    }
+    const brief = t(
+      `Web para ${b}. Portada 3D llamativa, servicios, por qué elegirlos y botón de contacto por WhatsApp.`,
+      `Website for ${b}. Striking 3D hero, services, why choose them and a WhatsApp contact button.`
+    );
+    try {
+      sessionStorage.setItem('4haus_pending_brief', brief);
+    } catch {
+      /* sin almacenamiento: entra a la app y escribe ahí */
+    }
+    onOpenApp();
+  };
   const playingRef = useRef(true);
   playingRef.current = playing;
 
@@ -53,9 +75,9 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
   }, [lang]);
 
   const chapters = [
-    { a: t('Webs Que', 'Websites'), b: t('Venden.', 'That Sell.') },
-    { a: t('Clientes Reales', 'Real Clients'), b: t('A Quién Vendérsela', 'To Sell It To') },
-    { a: t('En Minutos,', 'In Minutes,'), b: t('No En Semanas', 'Not Weeks') },
+    { a: t('Crea Y Vende', 'Create And Sell'), b: t('Webs Con IA', 'Websites With AI') },
+    { a: t('Te Mostramos', 'We Show You'), b: t('A Quién Ofrecerla', 'Who To Offer It To') },
+    { a: t('En Minutos,', 'In Minutes,'), b: t('Sin Programar', 'No Coding') },
     { a: t('Lo Que Cobras', 'What You Charge'), b: t('Es Tuyo', 'Is Yours') },
   ];
   const chapter = Math.min(chapters.length - 1, Math.floor(progress * chapters.length * 0.999));
@@ -182,8 +204,8 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
         <section ref={trackRef} className="relative h-[420vh]" aria-label={t('Presentación', 'Introduction')}>
           <div className={`sticky top-0 h-screen ${pad}`}>
             <p className="absolute right-[clamp(18px,4vw,48px)] top-[18vh] max-w-[400px] text-right text-[clamp(15px,1.25vw,18px)] leading-relaxed text-[var(--c-soft)] max-md:left-[clamp(18px,4vw,48px)] max-md:top-[14vh] max-md:text-left" style={{ textShadow: '0 2px 24px rgba(0,0,0,.45)' }}>
-              {t('Describe el negocio. 4haus crea la web con portada 3D en minutos y tú la vendes al precio que quieras.', 'Describe the business. 4haus builds the site with a 3D hero in minutes and you sell it at your price.')}{' '}
-              <b className="font-semibold text-[var(--c-ink)]">{t('Tu primera maqueta es gratis.', 'Your first mockup is free.')}</b>
+              {t('Aunque empieces desde cero. Te mostramos a quién ofrecerla y Daniel te ayuda con qué decirle.', 'Even if you start from zero. We show you who to offer it to and Daniel helps you with what to say.')}{' '}
+              <b className="font-semibold text-[var(--c-ink)]">{t('Tu primera web es gratis.', 'Your first website is free.')}</b>
             </p>
             <div className="absolute bottom-[16vh] left-[clamp(18px,4vw,48px)] right-[34%] max-md:right-[clamp(18px,4vw,48px)] max-md:bottom-[30vh]" aria-live="polite">
               {chapters.map((c, i) => {
@@ -196,10 +218,28 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
                 );
               })}
             </div>
-            <div className="absolute bottom-[calc(16vh+6px)] right-[clamp(18px,4vw,48px)] flex flex-col items-end gap-2 max-md:left-[clamp(18px,4vw,48px)] max-md:right-auto max-md:bottom-[14vh] max-md:items-start">
-              <CineButton solid onClick={onOpenApp}>{t('Crear mi web gratis', 'Create my website free')}</CineButton>
-              <CineButton href="/landing">{t(`Plan Creador · ${OFFER.price} USD/mes`, `Creator plan · ${OFFER.price} USD/mo`)}</CineButton>
-            </div>
+            <form onSubmit={startDemo} className="absolute bottom-[calc(16vh+6px)] right-[clamp(18px,4vw,48px)] w-[min(420px,40vw)] max-md:left-[clamp(18px,4vw,48px)] max-md:right-[clamp(18px,4vw,48px)] max-md:bottom-[13vh] max-md:w-auto" aria-label={t('Prueba en vivo', 'Live demo')}>
+              <label htmlFor="demo-business" className="mono mb-2 block text-[10px] text-[var(--c-soft)]">{t('PRUÉBALO AHORA · ¿QUÉ NEGOCIO?', 'TRY IT NOW · WHAT BUSINESS?')}</label>
+              <div className="flex">
+                <input
+                  id="demo-business"
+                  value={business}
+                  onChange={(e) => { setBusiness(e.target.value); setDemoError(''); }}
+                  placeholder={t('Ej. pizzería en Miraflores', 'E.g. pizzeria in Miami')}
+                  maxLength={120}
+                  className="min-w-0 flex-1 border border-[var(--c-line)] bg-[rgba(10,9,8,.6)] px-4 py-3.5 text-[15px] text-[var(--c-ink)] placeholder:text-[var(--c-faint)] backdrop-blur-md outline-none focus:border-[var(--c-ink)]"
+                />
+                <button type="submit" className="c-btn solid shrink-0">
+                  <span>{t('Ver mi web', 'See my site')}</span>
+                  <span><Arrow /></span>
+                </button>
+              </div>
+              {demoError ? (
+                <p className="mt-2 text-xs text-[var(--c-accent)]" role="alert">{demoError}</p>
+              ) : (
+                <p className="mt-2 text-xs text-[var(--c-faint)]">{t('Gratis, sin registrarte. Está lista en 1 a 3 minutos.', 'Free, no sign-up. Ready in 1 to 3 minutes.')}</p>
+              )}
+            </form>
             <div className="absolute bottom-[5vh] left-[clamp(18px,4vw,48px)] right-[clamp(18px,4vw,48px)] flex items-center gap-4">
               <button type="button" onClick={() => setPlaying((v) => !v)} aria-pressed={!playing} aria-label={playing ? t('Pausar el movimiento', 'Pause motion') : t('Reanudar el movimiento', 'Resume motion')} className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[var(--c-ink)] text-black transition-transform hover:scale-105 cursor-pointer">
                 {playing ? <Pause className="h-5 w-5" fill="currentColor" /> : <Play className="h-5 w-5 translate-x-0.5" fill="currentColor" />}
@@ -227,8 +267,55 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
           </div>
         </section>
 
+        {/* De cero a la primera venta (es una secuencia real, por eso va numerada) */}
+        <section className={`pt-[12vh] pb-[6vh] ${pad}`} aria-labelledby="camino-t">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+            <h2 id="camino-t" className="max-w-2xl text-[clamp(34px,4.4vw,60px)] font-medium leading-[1.02] tracking-[-0.03em]">
+              {t('De Cero A Tu Primera Venta', 'From Zero To Your First Sale')}
+            </h2>
+            <p className="max-w-sm text-[var(--c-soft)]">{t('Una guía para empezar, no una promesa: el resultado depende de tu trabajo y tu mercado.', 'A guide to get started, not a promise: results depend on your work and your market.')}</p>
+          </div>
+          <ol className="grid gap-px bg-[var(--c-line)] sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              [t('Crea tu primera web', 'Create your first website'), t('Escribe el negocio y en minutos tienes la maqueta con portada 3D. Gratis.', 'Type the business and get a 3D-hero mockup in minutes. Free.')],
+              [t('Elige 10 negocios', 'Pick 10 businesses'), t('Captar clientes te muestra negocios reales de tu ciudad que necesitan una web.', 'Find clients shows you real businesses in your city that need a website.')],
+              [t('Envía tu mensaje', 'Send your message'), t('Daniel te ayuda a escribir qué decirle a cada uno, con su maqueta lista.', 'Daniel helps you write what to say to each one, with their mockup ready.')],
+              [t('Cierra tu primera venta', 'Close your first sale'), t('Tú pones el precio. Lo que cobras es 100% tuyo.', 'You set the price. What you charge is 100% yours.')],
+            ].map(([h, p], i) => (
+              <li key={h} className="c-cell flex min-h-[220px] flex-col justify-between p-8">
+                <span className="mono text-[11px] text-[var(--c-accent)]">{t('PASO', 'STEP')} 0{i + 1}</span>
+                <div>
+                  <h3 className="text-[24px] font-medium leading-tight tracking-[-0.02em]">{h}</h3>
+                  <p className="mt-2 leading-relaxed text-[var(--c-soft)]">{p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Sus miedos, respondidos */}
+        <section className={`py-[6vh] ${pad}`} aria-labelledby="miedos-t">
+          <h2 id="miedos-t" className="mb-10 max-w-3xl text-[clamp(34px,4.4vw,60px)] font-medium leading-[1.02] tracking-[-0.03em]">
+            {t('Si Estás Pensando Esto, Es Para Ti', 'If You’re Thinking This, It’s For You')}
+          </h2>
+          <div className="grid gap-px bg-[var(--c-line)] md:grid-cols-2">
+            {[
+              [t('“No soy técnico.”', '“I’m not technical.”'), t('Si sabes escribir un WhatsApp, sabes usar 4haus. No hay que programar ni diseñar.', 'If you can write a WhatsApp message, you can use 4haus. No coding or design needed.')],
+              [t('“No tengo tiempo.”', '“I don’t have time.”'), t('Una maqueta toma de 1 a 3 minutos. Puedes avanzar en ratos libres, a tu ritmo.', 'A mockup takes 1 to 3 minutes. You can move forward in spare moments, at your pace.')],
+              [t('“No sé vender.”', '“I don’t know how to sell.”'), t('Llegas con la web ya hecha: el cliente la ve antes de pagar. Daniel te ayuda con el mensaje.', 'You arrive with the site already made: the client sees it before paying. Daniel helps with the message.')],
+              [t('“¿Y si no me funciona?”', '“What if it doesn’t work for me?”'), t('Tu primera web es gratis y el plan se cancela cuando quieras. Pruebas sin arriesgar.', 'Your first site is free and the plan cancels anytime. Try it without risk.')],
+            ].map(([q, a]) => (
+              <article key={q} className="c-cell p-8 sm:p-10">
+                <p className="text-[clamp(24px,2.4vw,32px)] font-medium tracking-[-0.02em]">{q}</p>
+                <p className="mt-3 max-w-lg leading-relaxed text-[var(--c-soft)]">{a}</p>
+              </article>
+            ))}
+          </div>
+          <div className="mt-8"><CineButton solid onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); window.setTimeout(() => document.getElementById('demo-business')?.focus({ preventScroll: true }), 700); }}>{t('Crear mi primera web gratis', 'Create my first website free')}</CineButton></div>
+        </section>
+
         {/* Qué hay dentro */}
-        <section id="dentro" className={`py-[12vh] ${pad}`} aria-labelledby="dentro-t">
+        <section id="dentro" className={`py-[8vh] ${pad}`} aria-labelledby="dentro-t">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
             <h2 id="dentro-t" className="max-w-2xl text-[clamp(34px,4.4vw,60px)] font-medium leading-[1.02] tracking-[-0.03em]">
               {t('Todo Para Crear, Mostrar Y Vender Webs', 'Everything To Create, Show And Sell Websites')}

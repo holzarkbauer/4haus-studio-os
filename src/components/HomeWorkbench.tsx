@@ -138,6 +138,19 @@ export function HomeWorkbench({
     if (!GROWTH_IDS.includes(activeSidebarItem)) setShowAdvancedGrowth(false);
   }, [activeSidebarItem]);
 
+  // Pedido que viene de la demostración en vivo del home (4haus.us): se crea la maqueta al entrar.
+  useEffect(() => {
+    let pending = '';
+    try {
+      pending = sessionStorage.getItem('4haus_pending_brief') || '';
+      if (pending) sessionStorage.removeItem('4haus_pending_brief');
+    } catch {
+      /* sin almacenamiento */
+    }
+    if (pending.trim().length >= 3) startWebsite(pending.trim());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const growthStep = externalGrowthStep !== undefined ? externalGrowthStep : localGrowthStep;
   const setGrowthStep = (step: GrowthStepId) => {
     if (onSelectGrowthStep) {
