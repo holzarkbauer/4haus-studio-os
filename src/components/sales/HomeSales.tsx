@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Play, X } from 'lucide-react';
-import { FaqList, LangSwitch, Logo, PreviewWindow, SalesFooter, VslFrame } from './SalesParts';
-import { OFFER, SHOWCASE, TESTIMONIALS, type L } from './offer';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Pause, Play } from 'lucide-react';
+import { LangSwitch, PreviewWindow } from './SalesParts';
+import { FAQ, OFFER, SHOWCASE, TESTIMONIALS, type L } from './offer';
 
-// Home de 4haus.us, diseñado para vender: aviso arriba, portada oscura con titular grande,
-// resultado concreto, fundador, qué hay dentro, lo que puedes crear, precios y preguntas.
+// Home de 4haus.us en estilo "Cinemática 4D": la casa de cristal de 4haus avanza cuadro a cuadro
+// detrás de la página mientras haces scroll, con titulares grandes por capítulos y paneles de
+// cristal encima. Diseñado para vender: cada bloque termina en una acción.
 
 interface Props {
   lang: L;
@@ -13,251 +14,383 @@ interface Props {
   onOpenBooking: () => void;
 }
 
+const FRAME_COUNT = 120;
+const frameSrc = (i: number) => `/hero4d/f${String(i + 1).padStart(3, '0')}.jpg`;
+
+function Arrow() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function CineButton({ children, onClick, href, solid = false }: { children: React.ReactNode; onClick?: () => void; href?: string; solid?: boolean }) {
+  const cls = `c-btn ${solid ? 'solid' : ''}`;
+  const inner = (
+    <>
+      <span>{children}</span>
+      <span><Arrow /></span>
+    </>
+  );
+  return href ? <a href={href} className={cls}>{inner}</a> : <button type="button" onClick={onClick} className={cls}>{inner}</button>;
+}
+
 export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) {
   const t = (es: string, en: string) => (lang === 'en' ? en : es);
-  const [banner, setBanner] = useState(true);
-  const [openItem, setOpenItem] = useState(0);
-  const [showVideo, setShowVideo] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const trackRef = useRef<HTMLElement>(null);
+  const [progress, setProgress] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [navSolid, setNavSolid] = useState(false);
   const [preview, setPreview] = useState<{ title: string; src: string } | null>(null);
+  const [openFaq, setOpenFaq] = useState(0);
+  const playingRef = useRef(true);
+  playingRef.current = playing;
 
   useEffect(() => {
     document.title = t('4haus Studio — Crea webs con IA y véndelas', '4haus Studio — Create websites with AI and sell them');
   }, [lang]);
 
-  const toLanding = () => {
-    window.location.href = '/landing';
+  const chapters = [
+    { a: t('Webs Que', 'Websites'), b: t('Venden.', 'That Sell.') },
+    { a: t('Clientes Reales', 'Real Clients'), b: t('A Quién Vendérsela', 'To Sell It To') },
+    { a: t('En Minutos,', 'In Minutes,'), b: t('No En Semanas', 'Not Weeks') },
+    { a: t('Lo Que Cobras', 'What You Charge'), b: t('Es Tuyo', 'Is Yours') },
+  ];
+  const chapter = Math.min(chapters.length - 1, Math.floor(progress * chapters.length * 0.999));
+
+  // La escena: secuencia de cuadros que avanza con el scroll (y sola, despacio, si nadie hace scroll).
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const track = trackRef.current;
+    if (!canvas || !track) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const imgs = Array.from({ length: FRAME_COUNT }, (_, i) => {
+      const im = new Image();
+      im.src = frameSrc(i);
+      return im;
+    });
+    let raf = 0;
+    let last = 0;
+    let drift = 0;
+    let current = -1;
+    let lastP = -1;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      current = -1;
+    };
+    const draw = (idx: number) => {
+      const im = imgs[idx];
+      if (!im?.complete || !im.naturalWidth) return false;
+      const cw = canvas.width;
+      const ch = canvas.height;
+      // Un poco más chico que "cubrir" para que la forma completa se lea; el borde se funde con el fondo.
+      const s = Math.max(cw / im.naturalWidth, ch / im.naturalHeight) * 0.82;
+      const w = im.naturalWidth * s;
+      const h = im.naturalHeight * s;
+      // En pantallas anchas, el objeto se corre a la derecha para dejar el titular a la izquierda.
+      const shift = cw > 900 ? cw * 0.12 : 0;
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(im, (cw - w) / 2 + shift, (ch - h) / 2, w, h);
+      return true;
+    };
+    const tick = (now: number) => {
+      const dt = last ? (now - last) / 1000 : 0;
+      last = now;
+      const r = track.getBoundingClientRect();
+      const total = track.offsetHeight - window.innerHeight;
+      const p = Math.min(1, Math.max(0, -r.top / total));
+      if (playingRef.current && !reduce) drift = (drift + dt * 0.03) % 1;
+      const pos = Math.min(0.999, Math.max(0, p * 0.97 + Math.sin(drift * Math.PI * 2) * 0.015));
+      const idx = Math.max(0, Math.min(FRAME_COUNT - 1, Math.floor(pos * FRAME_COUNT)));
+      if (idx !== current && draw(idx)) current = idx;
+      canvas.style.transform = `translate3d(0, ${p * -2}%, 0) scale(${1.08 - p * 0.06})`;
+      if (Math.abs(p - lastP) > 0.002) {
+        lastP = p;
+        setProgress(p);
+      }
+      setNavSolid(window.scrollY > total);
+      raf = requestAnimationFrame(tick);
+    };
+    imgs[0].onload = () => {
+      resize();
+      draw(0);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
+
+  const seek = (clientX: number, bar: HTMLElement) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const r = bar.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    window.scrollTo({ top: track.offsetTop + p * (track.offsetHeight - window.innerHeight), behavior: 'smooth' });
   };
 
   const inside = [
-    [t('Crear web con IA', 'Create websites with AI'), t('Describe el negocio y obtén una maqueta con portada 3D en 1 a 3 minutos. Pide cambios en palabras simples y deshaz cuando quieras.', 'Describe the business and get a mockup with a 3D hero in 1 to 3 minutes. Ask for changes in plain words and undo anytime.')],
-    [t('Plantillas y estilos nuevos cada día', 'Templates and new styles every day'), t('Portadas, fondos animados y secciones. Eliges una y la IA la adapta con las fotos y textos de tu cliente.', 'Heroes, animated backgrounds and sections. Pick one and the AI adapts it with your client’s photos and copy.')],
-    [t('Referencias propias', 'Your own references'), t('Adjunta hasta 5 fotos, el zip de una página que te guste y los datos del negocio de Google Maps.', 'Attach up to 5 photos, the zip of a page you like and the business details from Google Maps.')],
-    [t('Captar clientes', 'Find clients'), t('Negocios reales de tu ciudad y rubro, con la página donde se encontraron y por qué encajan.', 'Real businesses in your city and niche, with the page where they were found and why they fit.')],
-    [t('Daniel y el estudio de voz', 'Daniel and the voice studio'), t('Un asistente para escribir tu oferta y tus mensajes, y voces reales para anuncios y asistentes en MP3.', 'An assistant to write your offer and messages, and real voices for ads and assistants in MP3.')],
+    { tag: t('CREAR WEB', 'CREATE'), h: t('Una web con portada 3D en minutos', 'A 3D-hero website in minutes'), p: t('Describe el negocio y la IA arma la maqueta. Pides cambios en palabras simples y deshaces cuando quieras.', 'Describe the business and the AI builds the mockup. Ask for changes in plain words and undo anytime.') },
+    { tag: t('PLANTILLAS', 'TEMPLATES'), h: t('Estilos nuevos cada día', 'New styles every day'), p: t('Portadas, fondos animados y secciones. Eliges uno y la IA lo adapta con las fotos del cliente.', 'Heroes, animated backgrounds and sections. Pick one and the AI adapts it with the client’s photos.') },
+    { tag: t('REFERENCIAS', 'REFERENCES'), h: t('Trabaja con lo que ya tienes', 'Work with what you have'), p: t('Adjunta hasta 5 fotos, el zip de una página que te guste y los datos del negocio de Google Maps.', 'Attach up to 5 photos, the zip of a page you like and the business details from Google Maps.') },
+    { tag: t('CAPTAR CLIENTES', 'FIND CLIENTS'), h: t('Negocios reales para ofrecer tu web', 'Real businesses to offer your site to'), p: t('Busca por ciudad y rubro. Cada resultado trae la página donde se encontró y por qué encaja.', 'Search by city and niche. Each result links to the page where it was found and why it fits.') },
+    { tag: 'DANIEL', h: t('Tu asistente para vender', 'Your sales assistant'), p: t('Te ayuda a escribir tu oferta, tus mensajes y a preparar cada llamada.', 'Helps you write your offer, your messages and prepare every call.') },
+    { tag: t('VOZ', 'VOICE'), h: t('Voces reales en MP3', 'Real voices in MP3'), p: t('Convierte textos en audio para anuncios, videos y asistentes.', 'Turn text into audio for ads, videos and assistants.') },
   ];
 
+  const pad = 'px-[clamp(18px,4vw,48px)]';
+
   return (
-    <div className="sales min-h-screen bg-white">
-      {/* Aviso superior */}
-      {banner && (
-        <div className="relative bg-[var(--s-red)] text-white">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-10 py-3 text-center text-sm">
-            <p>
-              <span className="font-bold">{t('Tu primera maqueta es gratis.', 'Your first mockup is free.')}</span>{' '}
-              {t(`Después, el Plan Creador cuesta ${OFFER.price} USD al mes.`, `Then the Creator plan is ${OFFER.price} USD a month.`)}
-            </p>
-            <button type="button" onClick={toLanding} className="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-black cursor-pointer">
-              {t('Ver el plan', 'See the plan')}
-            </button>
-          </div>
-          <button type="button" onClick={() => setBanner(false)} aria-label={t('Cerrar aviso', 'Close notice')} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 hover:bg-white/15 cursor-pointer">
-            <X className="h-4 w-4" />
+    <div className="cine min-h-screen">
+      {/* Escena fija detrás de toda la página */}
+      <div className="fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <canvas ref={canvasRef} className="absolute -inset-[6%] h-[112%] w-[112%] will-change-transform" />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0) 55%, rgba(0,0,0,.8) 100%), radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%)' }} />
+      </div>
+      <div className="c-grain" aria-hidden="true" />
+
+      {/* Barra superior */}
+      <header className={`fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 py-5 transition-colors ${pad} ${navSolid ? 'bg-[rgba(10,9,8,.72)] backdrop-blur-md border-b border-[var(--c-line)]' : ''}`}>
+        <a href="/" className="mono text-[15px] font-medium tracking-[.32em]" aria-label="4haus">4HAUS</a>
+        <nav className="hidden md:flex items-center gap-7 text-sm text-[var(--c-soft)]" aria-label={t('Principal', 'Main')}>
+          <a href="#dentro" className="hover:text-[var(--c-ink)]">{t('Qué incluye', 'What’s inside')}</a>
+          <a href="#ejemplos" className="hover:text-[var(--c-ink)]">{t('Ejemplos', 'Examples')}</a>
+          <a href="#precios" className="hover:text-[var(--c-ink)]">{t('Precios', 'Pricing')}</a>
+          <a href="/creadores" className="hover:text-[var(--c-ink)]">{t('Creadores', 'Creators')}</a>
+        </nav>
+        <div className="flex items-center gap-2">
+          <LangSwitch lang={lang} onSetLang={onSetLang} tone="dark" />
+          <button type="button" onClick={onOpenApp} className="mono border border-[var(--c-line)] px-4 py-2.5 text-[11px] transition-colors hover:bg-[var(--c-ink)] hover:text-black cursor-pointer">
+            {t('ENTRAR', 'LOG IN')}
           </button>
-        </div>
-      )}
-
-      {/* Portada */}
-      <header className="relative overflow-hidden rounded-b-[36px] bg-black text-white">
-        <video className="absolute inset-0 h-full w-full object-cover opacity-55" src="/videos/stars.webm" autoPlay muted loop playsInline aria-hidden="true" />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(115deg, rgba(14,59,44,.92) 0%, rgba(14,59,44,.35) 38%, rgba(0,0,0,.55) 70%, #000 100%)' }} aria-hidden="true" />
-        <div className="relative px-3 pt-4">
-          <nav className="mx-auto grid max-w-5xl grid-cols-[1fr_auto_1fr] items-center rounded-2xl bg-white px-4 py-3 text-[var(--s-ink)] shadow-[0_12px_40px_-12px_rgba(0,0,0,.4)] sm:px-6" aria-label={t('Principal', 'Main')}>
-            <div className="hidden md:flex items-center gap-5 text-[13px] font-medium">
-              <a href="#dentro" className="hover:opacity-70">{t('Qué incluye', 'What’s inside')}</a>
-              <a href="#crear" className="hover:opacity-70">{t('Ejemplos', 'Examples')}</a>
-              <a href="#precios" className="hover:opacity-70">{t('Precios', 'Pricing')}</a>
-              <a href="/creadores" className="hover:opacity-70">{t('Creadores', 'Creators')}</a>
-            </div>
-            <a href="/" className="md:justify-self-center" aria-label="4haus"><Logo /></a>
-            <div className="flex items-center justify-end gap-2">
-              <LangSwitch lang={lang} onSetLang={onSetLang} />
-              <button type="button" onClick={onOpenApp} className="rounded-full bg-black px-4 py-2 text-xs font-bold text-white cursor-pointer">{t('Entrar', 'Log in')}</button>
-            </div>
-          </nav>
-        </div>
-
-        <div className="relative mx-auto flex min-h-[78vh] max-w-6xl flex-col items-center justify-center px-5 py-24 text-center">
-          <h1 className="s-display text-[15vw] font-light leading-[.9] sm:text-[112px] lg:text-[136px]" style={{ letterSpacing: '-0.05em' }}>
-            {t('Webs que venden.', 'Websites that sell.')}
-          </h1>
-          <p className="mt-6 max-w-xl text-lg text-white/80 sm:text-xl">
-            {t('Describe el negocio. 4haus crea la web con portada 3D en minutos. Tú la vendes al precio que quieras.', 'Describe the business. 4haus builds the site with a 3D hero in minutes. You sell it at your price.')}
-          </p>
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={() => setShowVideo(true)} className="s-btn-ghost text-white">
-              {t('Ver cómo funciona', 'See how it works')} <Play className="h-4 w-4" />
-            </button>
-            <button type="button" onClick={onOpenApp} className="s-btn-amber">
-              {t('Crear mi web gratis', 'Create my website free')} <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
         </div>
       </header>
 
-      {showVideo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label={t('Video', 'Video')} onClick={() => setShowVideo(false)}>
-          <div className="w-full max-w-4xl" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex justify-end">
-              <button type="button" onClick={() => setShowVideo(false)} className="rounded-full bg-white/15 p-2 text-white cursor-pointer" aria-label={t('Cerrar video', 'Close video')}>
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <VslFrame lang={lang} url={OFFER.tutorialUrl} />
-          </div>
-        </div>
-      )}
-
-      {preview && <PreviewWindow lang={lang} title={preview.title} src={preview.src} onClose={() => setPreview(null)} onUse={onOpenApp} />}
-
-      {/* Para quién y qué logras */}
-      <section className="mx-auto max-w-5xl px-5 pt-20 sm:px-8">
-        <h2 className="s-display mx-auto max-w-3xl text-center text-3xl font-semibold leading-tight sm:text-[42px]">
-          {t('Para quien quiere vender webs sin pasar semanas en cada una.', 'For anyone who wants to sell websites without spending weeks on each.')}
-        </h2>
-        <span className="mx-auto mt-5 block h-1 w-10 rounded bg-[var(--s-amber)]" aria-hidden="true" />
-        <p className="mx-auto mt-6 max-w-3xl text-center text-[17px] leading-relaxed text-[var(--s-muted)]">
-          {t('Los negocios de tu ciudad necesitan una web que les traiga clientes. Con 4haus le muestras la maqueta en la primera llamada, ajustas lo que pida y la entregas el mismo día.', 'The businesses in your city need a website that brings them clients. With 4haus you show the mockup on the first call, adjust what they ask for and deliver it the same day.')}
-        </p>
-        <div className="mt-10 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {SHOWCASE.slice(0, 5).map((s, i) => (
-            <button key={s.src} type="button" onClick={() => setPreview({ title: s.name[lang], src: s.src.replace('/landing/tpl-', '/templates/').replace('.jpg', '.html') })} aria-label={`${t('Ver en vivo', 'View live')}: ${s.name[lang]}`} className={`group overflow-hidden rounded-xl cursor-pointer ${i === 0 ? 'col-span-2 row-span-2' : ''}`}>
-              <img src={s.src} alt={s.name[lang]} className="s-zoom aspect-[16/10] h-full w-full object-cover" />
-            </button>
-          ))}
-        </div>
-        <div className="mx-auto mt-12 max-w-3xl">
-          <p className="font-bold">{t('Lo que logras:', 'What you get:')}</p>
-          <ul className="mt-3 divide-y divide-[var(--s-line)] border-y border-[var(--s-line)]">
-            {[
-              t('Una maqueta con portada 3D en minutos, no en semanas.', 'A mockup with a 3D hero in minutes, not weeks.'),
-              t('Una oferta clara para mostrar en tu primera llamada.', 'A clear offer to show on your first call.'),
-              t('Una lista de negocios reales a quién vendérsela.', 'A list of real businesses to sell it to.'),
-              t('El 100% de lo que cobras, a tu precio.', '100% of what you charge, at your price.'),
-            ].map((x) => (
-              <li key={x} className="flex items-center gap-3 py-3 text-[17px]">
-                <Check className="h-5 w-5 shrink-0 rounded-full bg-black p-1 text-white" strokeWidth={3} />{x}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-8 text-center">
-            <button type="button" onClick={toLanding} className="s-btn-red">{t(`Empezar por ${OFFER.price} USD`, `Start for ${OFFER.price} USD`)} <ArrowRight className="h-4 w-4" /></button>
-          </div>
-        </div>
-      </section>
-
-      {/* Fundador */}
-      <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-        <div className="s-card grid overflow-hidden rounded-[28px] md:grid-cols-[1fr_1.75fr]">
-          <img src="/images/founder.jpg" alt="José Trujillo" className="h-full min-h-[300px] w-full object-cover" />
-          <div className="bg-[var(--s-amber)] p-8 sm:p-12">
-            <p className="text-sm font-semibold">{t('Conoce a tu mentor', 'Meet your mentor')}</p>
-            <h2 className="s-display mt-2 text-4xl font-semibold">José Trujillo</h2>
-            <p className="mt-4 max-w-xl leading-relaxed">
-              <strong>{t('Arquitecto y emprendedor.', 'Architect and entrepreneur.')}</strong>{' '}
-              {t('Construye negocios en paralelo: agencias web, sistemas de automatización con IA y proyectos de real estate. Creó 4haus para que cualquier persona pueda crear y vender webs profesionales sin un equipo detrás.', 'He builds businesses in parallel: web agencies, AI automation systems and real estate projects. He created 4haus so anyone can create and sell professional websites without a team behind them.')}
+      <main className="relative z-10">
+        {/* Capítulos: el scroll recorre la escena */}
+        <section ref={trackRef} className="relative h-[420vh]" aria-label={t('Presentación', 'Introduction')}>
+          <div className={`sticky top-0 h-screen ${pad}`}>
+            <p className="absolute right-[clamp(18px,4vw,48px)] top-[18vh] max-w-[400px] text-right text-[clamp(15px,1.25vw,18px)] leading-relaxed text-[var(--c-soft)] max-md:left-[clamp(18px,4vw,48px)] max-md:top-[14vh] max-md:text-left" style={{ textShadow: '0 2px 24px rgba(0,0,0,.45)' }}>
+              {t('Describe el negocio. 4haus crea la web con portada 3D en minutos y tú la vendes al precio que quieras.', 'Describe the business. 4haus builds the site with a 3D hero in minutes and you sell it at your price.')}{' '}
+              <b className="font-semibold text-[var(--c-ink)]">{t('Tu primera maqueta es gratis.', 'Your first mockup is free.')}</b>
             </p>
-            <button type="button" onClick={onOpenBooking} className="mt-6 rounded-full bg-black px-5 py-3 text-sm font-bold text-white cursor-pointer">{t('Agendar una llamada', 'Book a call')}</button>
-          </div>
-        </div>
-      </section>
-
-      {/* Qué hay dentro */}
-      <section id="dentro" className="mx-auto grid max-w-6xl gap-10 px-5 pb-20 sm:px-8 md:grid-cols-[1fr_1.4fr]">
-        <div>
-          <h2 className="s-display text-5xl font-light leading-[1] sm:text-6xl" style={{ letterSpacing: '-0.04em' }}>{t('Dentro de 4haus Studio', 'Inside 4haus Studio')}</h2>
-          <p className="mt-5 max-w-sm text-[var(--s-muted)]">{t('Todo lo que necesitas para crear, mostrar y vender webs, en un solo lugar.', 'Everything you need to create, show and sell websites, in one place.')}</p>
-        </div>
-        <div className="divide-y divide-[var(--s-line)] border-b border-[var(--s-line)]">
-          {inside.map(([h, p], i) => {
-            const open = openItem === i;
-            return (
-              <div key={h}>
-                <button type="button" onClick={() => setOpenItem(open ? -1 : i)} aria-expanded={open} className="flex w-full items-center justify-between gap-4 py-5 text-left text-xl font-semibold cursor-pointer">
-                  {h}
-                  <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-                </button>
-                {open && <p className="pb-5 pr-10 text-[17px] leading-relaxed text-[var(--s-muted)]">{p}</p>}
+            <div className="absolute bottom-[16vh] left-[clamp(18px,4vw,48px)] right-[34%] max-md:right-[clamp(18px,4vw,48px)] max-md:bottom-[30vh]" aria-live="polite">
+              {chapters.map((c, i) => {
+                const Tag = i === 0 ? 'h1' : 'p';
+                return (
+                  <Tag key={i} className={`c-title absolute bottom-0 left-0 font-medium text-[clamp(44px,7.4vw,116px)] leading-[.98] tracking-[-0.035em] ${i === chapter ? 'on' : ''}`} aria-hidden={i !== chapter}>
+                    <span className="block">{c.a}</span>
+                    <span className="block">{c.b}</span>
+                  </Tag>
+                );
+              })}
+            </div>
+            <div className="absolute bottom-[calc(16vh+6px)] right-[clamp(18px,4vw,48px)] flex flex-col items-end gap-2 max-md:left-[clamp(18px,4vw,48px)] max-md:right-auto max-md:bottom-[14vh] max-md:items-start">
+              <CineButton solid onClick={onOpenApp}>{t('Crear mi web gratis', 'Create my website free')}</CineButton>
+              <CineButton href="/landing">{t(`Plan Creador · ${OFFER.price} USD/mes`, `Creator plan · ${OFFER.price} USD/mo`)}</CineButton>
+            </div>
+            <div className="absolute bottom-[5vh] left-[clamp(18px,4vw,48px)] right-[clamp(18px,4vw,48px)] flex items-center gap-4">
+              <button type="button" onClick={() => setPlaying((v) => !v)} aria-pressed={!playing} aria-label={playing ? t('Pausar el movimiento', 'Pause motion') : t('Reanudar el movimiento', 'Resume motion')} className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[var(--c-ink)] text-black transition-transform hover:scale-105 cursor-pointer">
+                {playing ? <Pause className="h-5 w-5" fill="currentColor" /> : <Play className="h-5 w-5 translate-x-0.5" fill="currentColor" />}
+              </button>
+              <div
+                role="slider"
+                tabIndex={0}
+                aria-label={t('Avance de la presentación', 'Presentation progress')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress * 100)}
+                onClick={(e) => seek(e.clientX, e.currentTarget)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    window.scrollBy({ top: (e.key === 'ArrowRight' ? 1 : -1) * window.innerHeight * 0.5, behavior: 'smooth' });
+                  }
+                }}
+                className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/85 cursor-pointer"
+              >
+                <i className="block h-full rounded-full bg-[var(--c-accent)]" style={{ width: `${progress * 100}%` }} />
               </div>
-            );
-          })}
-        </div>
-      </section>
+              <span className="mono min-w-[64px] text-right text-[11px] text-[var(--c-soft)]">0{chapter + 1} / 0{chapters.length}</span>
+            </div>
+          </div>
+        </section>
 
-      {/* Lo que puedes crear (testimonios solo cuando existan) */}
-      <section id="crear" className="px-3">
-        <div className="mx-auto max-w-6xl rounded-[32px] bg-[var(--s-paper)] px-5 py-16 sm:px-10">
-          <h2 className="s-display text-center text-4xl font-semibold">{t('Mira lo que puedes crear', 'See what you can create')}</h2>
-          <p className="mx-auto mt-3 max-w-xl text-center text-[var(--s-muted)]">{t('Portadas hechas con 4haus Studio. Ábrelas y muévete por ellas.', 'Heroes made with 4haus Studio. Open them and move around.')}</p>
-          <div className="mt-10 flex snap-x gap-4 overflow-x-auto pb-4">
+        {/* Qué hay dentro */}
+        <section id="dentro" className={`py-[12vh] ${pad}`} aria-labelledby="dentro-t">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+            <h2 id="dentro-t" className="max-w-2xl text-[clamp(34px,4.4vw,60px)] font-medium leading-[1.02] tracking-[-0.03em]">
+              {t('Todo Para Crear, Mostrar Y Vender Webs', 'Everything To Create, Show And Sell Websites')}
+            </h2>
+            <CineButton onClick={onOpenApp}>{t('Probar gratis', 'Try it free')}</CineButton>
+          </div>
+          <div className="grid gap-px bg-[var(--c-line)] sm:grid-cols-2 lg:grid-cols-3">
+            {inside.map((it) => (
+              <article key={it.tag} className="c-cell flex min-h-[260px] flex-col justify-between p-8">
+                <div>
+                  <p className="mono text-[11px] text-[var(--c-accent)]">{it.tag}</p>
+                  <h3 className="mt-4 text-[26px] font-medium leading-tight tracking-[-0.02em]">{it.h}</h3>
+                  <p className="mt-3 leading-relaxed text-[var(--c-soft)]">{it.p}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Ejemplos en vivo */}
+        <section id="ejemplos" className={`py-[8vh] ${pad}`} aria-labelledby="ej-t">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <h2 id="ej-t" className="text-[clamp(34px,4.4vw,60px)] font-medium leading-[1.02] tracking-[-0.03em]">{t('Mira Lo Que Puedes Crear', 'See What You Can Create')}</h2>
+            <p className="max-w-sm text-[var(--c-soft)]">{t('Portadas hechas con 4haus Studio. Ábrelas, muévete por ellas y crea una igual.', 'Heroes made with 4haus Studio. Open them, move around and create one like it.')}</p>
+          </div>
+          <div className="flex snap-x gap-px overflow-x-auto bg-[var(--c-line)] pb-px">
             {SHOWCASE.map((s) => {
               const file = s.src.replace('/landing/tpl-', '/templates/').replace('.jpg', '.html');
               return (
-                <button key={s.src} type="button" onClick={() => setPreview({ title: s.name[lang], src: file })} className="s-card group w-[300px] shrink-0 snap-start overflow-hidden rounded-2xl bg-white text-left cursor-pointer">
-                  <span className="block overflow-hidden"><img src={s.src} alt="" className="s-zoom aspect-[16/10] w-full object-cover" /></span>
-                  <span className="flex items-center justify-between p-4 font-semibold">
-                    {s.name[lang]}
-                    <span className="text-sm font-medium text-[var(--s-red)] group-hover:underline">{t('Ver en vivo', 'View live')}</span>
+                <button key={s.src} type="button" onClick={() => setPreview({ title: s.name[lang], src: file })} className="c-cell group w-[320px] shrink-0 snap-start text-left cursor-pointer">
+                  <span className="block overflow-hidden">
+                    <img src={s.src} alt="" className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  </span>
+                  <span className="flex items-center justify-between p-5">
+                    <span className="font-medium">{s.name[lang]}</span>
+                    <span className="mono text-[10px] text-[var(--c-faint)] group-hover:text-[var(--c-accent)]">{t('VER EN VIVO', 'VIEW LIVE')}</span>
                   </span>
                 </button>
               );
             })}
           </div>
-          {TESTIMONIALS.length > 0 && (
-            <div className="mt-12 grid gap-4 md:grid-cols-3">
+        </section>
+
+        {/* Fundador */}
+        <section className={`py-[10vh] ${pad}`} aria-label={t('Fundador', 'Founder')}>
+          <div className="c-panel grid overflow-hidden md:grid-cols-[1fr_1.6fr]">
+            <img src="/images/founder.jpg" alt="José Trujillo" className="h-full min-h-[320px] w-full object-cover grayscale-[.2]" />
+            <div className="flex flex-col justify-center p-8 sm:p-14">
+              <p className="mono text-[11px] text-[var(--c-accent)]">{t('TU MENTOR', 'YOUR MENTOR')}</p>
+              <h2 className="mt-3 text-[clamp(36px,4vw,56px)] font-medium leading-none tracking-[-0.03em]">José Trujillo</h2>
+              <p className="mt-5 max-w-xl leading-relaxed text-[var(--c-soft)]">
+                <b className="font-semibold text-[var(--c-ink)]">{t('Arquitecto y emprendedor.', 'Architect and entrepreneur.')}</b>{' '}
+                {t('Construye negocios en paralelo: agencias web, sistemas de automatización con IA y proyectos de real estate. Creó 4haus para que cualquier persona pueda crear y vender webs profesionales sin un equipo detrás.', 'He builds businesses in parallel: web agencies, AI automation systems and real estate projects. He created 4haus so anyone can create and sell professional websites without a team behind them.')}
+              </p>
+              <div className="mt-8"><CineButton onClick={onOpenBooking}>{t('Agendar una llamada', 'Book a call')}</CineButton></div>
+            </div>
+          </div>
+        </section>
+
+        {TESTIMONIALS.length > 0 && (
+          <section className={`py-[6vh] ${pad}`} aria-label={t('Testimonios', 'Testimonials')}>
+            <div className="grid gap-px bg-[var(--c-line)] md:grid-cols-3">
               {TESTIMONIALS.map((tm) => (
-                <figure key={tm.name} className="rounded-2xl bg-white p-6">
-                  <blockquote>“{tm.quote[lang]}”</blockquote>
-                  <figcaption className="mt-3 text-sm font-semibold">{tm.name}</figcaption>
+                <figure key={tm.name} className="c-cell p-8">
+                  <blockquote className="text-lg leading-relaxed">“{tm.quote[lang]}”</blockquote>
+                  <figcaption className="mono mt-5 text-[11px] text-[var(--c-faint)]">{tm.name.toUpperCase()}</figcaption>
                 </figure>
               ))}
             </div>
-          )}
-        </div>
-      </section>
+          </section>
+        )}
 
-      {/* Precios */}
-      <section id="precios" className="mx-auto grid max-w-6xl gap-4 px-5 py-20 sm:px-8 lg:grid-cols-3">
-        <div className="s-card relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-[24px] bg-black p-8 text-white">
-          <div className="absolute inset-0 opacity-80" style={{ background: 'radial-gradient(90% 70% at 100% 100%, #e5383b 0%, rgba(229,56,59,.25) 40%, transparent 70%)' }} aria-hidden="true" />
-          <div className="relative">
-            <h2 className="s-display text-5xl font-light leading-[1]" style={{ letterSpacing: '-0.04em' }}>{t('Tu primera web, gratis', 'Your first website, free')}</h2>
-            <p className="mt-4 text-white/75">{t('Crea una maqueta sin registrarte y mira cómo queda antes de pagar nada.', 'Create a mockup without signing up and see how it looks before paying anything.')}</p>
+        {/* Precios */}
+        <section id="precios" className={`py-[10vh] ${pad}`} aria-labelledby="precios-t">
+          <h2 id="precios-t" className="mb-10 text-[clamp(34px,4.4vw,60px)] font-medium leading-[1.02] tracking-[-0.03em]">{t('Elige Cómo Empezar', 'Choose How To Start')}</h2>
+          <div className="grid gap-px bg-[var(--c-line)] lg:grid-cols-3">
+            {[
+              { tag: t('GRATIS', 'FREE'), name: t('Tu primera maqueta', 'Your first mockup'), price: '0 USD', note: t('sin registrarte', 'no sign-up'), items: [t('Una maqueta con portada 3D', 'One mockup with a 3D hero'), t('Mírala antes de pagar nada', 'See it before paying anything')], cta: t('Crear gratis', 'Create free'), action: onOpenApp, solid: false },
+              { tag: t('PARA CREADORES', 'FOR CREATORS'), name: t('Plan Creador', 'Creator plan'), price: `${OFFER.price} USD`, note: t('al mes · cancela cuando quieras', 'a month · cancel anytime'), items: [t(`${OFFER.monthlyCredits} créditos al mes para crear webs`, `${OFFER.monthlyCredits} credits a month`), t('Todas las plantillas y estilos nuevos', 'All templates and new styles'), t('Captar clientes: 5 búsquedas al día', 'Find clients: 5 searches a day'), t('Daniel y el estudio de voz', 'Daniel and the voice studio')], cta: t('Elegir Plan Creador', 'Choose Creator plan'), href: '/landing', solid: true },
+              { tag: t('PARA EMPRESAS', 'FOR BUSINESSES'), name: t('Te la hacemos', 'We build it for you'), price: t('desde 500 USD', 'from 500 USD'), note: t('pago único', 'one-time'), items: [t('Landing 3D: 500 USD', '3D landing: 500 USD'), t('Web profesional: 1.000 USD', 'Professional site: 1,000 USD'), t('Web + ventas: 2.000 USD', 'Website + sales: 2,000 USD'), t('Sistema completo: 3.000 USD', 'Complete system: 3,000 USD')], cta: t('Agendar una llamada', 'Book a call'), action: onOpenBooking, solid: false },
+            ].map((pl) => (
+              <article key={pl.name} className={`c-cell flex flex-col p-8 ${pl.solid ? 'outline outline-1 -outline-offset-1 outline-[var(--c-accent)]' : ''}`}>
+                <p className="mono text-[11px] text-[var(--c-accent)]">{pl.tag}</p>
+                <h3 className="mt-3 text-[28px] font-medium tracking-[-0.02em]">{pl.name}</h3>
+                <p className="mt-4 text-[40px] font-medium leading-none tracking-[-0.03em]">{pl.price}</p>
+                <p className="mt-1 text-sm text-[var(--c-faint)]">{pl.note}</p>
+                <ul className="mt-6 flex-1 space-y-2.5 text-[15px] text-[var(--c-soft)]">
+                  {pl.items.map((x) => (
+                    <li key={x} className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--c-ink)]" strokeWidth={2.5} />{x}</li>
+                  ))}
+                </ul>
+                <div className="mt-8">
+                  {pl.href ? <CineButton href={pl.href} solid>{pl.cta}</CineButton> : <CineButton onClick={pl.action} solid={pl.solid}>{pl.cta}</CineButton>}
+                </div>
+              </article>
+            ))}
           </div>
-          <button type="button" onClick={onOpenApp} className="s-btn-amber relative self-start">{t('Crear gratis', 'Create free')} <ArrowRight className="h-4 w-4" /></button>
-        </div>
-        <div className="s-card flex flex-col rounded-[24px] border-2 border-[var(--s-red)] bg-[#fff7f6] p-8">
-          <p className="text-sm font-semibold text-[var(--s-red)]">{t('Para creadores', 'For creators')}</p>
-          <h3 className="s-display mt-1 text-3xl font-semibold">{t('Plan Creador', 'Creator plan')}</h3>
-          <p className="mt-4"><span className="s-display text-4xl font-bold">{OFFER.price} USD</span> <span className="text-[var(--s-muted)]">{t('/ mes', '/ month')}</span></p>
-          <ul className="mt-6 flex-1 space-y-2.5 text-[15px]">
-            {[t(`${OFFER.monthlyCredits} créditos al mes para crear webs`, `${OFFER.monthlyCredits} credits a month to create sites`), t('Todas las plantillas y estilos nuevos', 'All templates and new styles'), t('Captar clientes: 5 búsquedas al día', 'Find clients: 5 searches a day'), t('Daniel y el estudio de voz', 'Daniel and the voice studio'), t('Cancela cuando quieras', 'Cancel anytime')].map((x) => (
-              <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={3} />{x}</li>
-            ))}
-          </ul>
-          <button type="button" onClick={toLanding} className="s-btn-red mt-8 w-full">{t('Elegir Plan Creador', 'Choose Creator plan')}</button>
-        </div>
-        <div className="s-card flex flex-col rounded-[24px] border border-[var(--s-line)] p-8">
-          <p className="text-sm font-semibold text-[var(--s-muted)]">{t('Para empresas', 'For businesses')}</p>
-          <h3 className="s-display mt-1 text-3xl font-semibold">{t('Te la hacemos', 'We build it for you')}</h3>
-          <p className="mt-4"><span className="text-[var(--s-muted)]">{t('desde', 'from')}</span> <span className="s-display text-4xl font-bold">500 USD</span></p>
-          <ul className="mt-6 flex-1 space-y-2.5 text-[15px]">
-            {[t('Landing 3D: 500 USD', '3D landing: 500 USD'), t('Web profesional: 1.000 USD', 'Professional website: 1,000 USD'), t('Web + ventas: 2.000 USD', 'Website + sales: 2,000 USD'), t('Sistema completo: 3.000 USD', 'Complete system: 3,000 USD')].map((x) => (
-              <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={3} />{x}</li>
-            ))}
-          </ul>
-          <button type="button" onClick={onOpenBooking} className="mt-8 w-full rounded-full bg-black py-3.5 font-bold text-white cursor-pointer">{t('Agendar una llamada', 'Book a call')}</button>
-        </div>
-      </section>
+        </section>
 
-      {/* Preguntas */}
-      <section className="px-3 pb-20">
-        <div className="mx-auto max-w-5xl rounded-[32px] bg-[var(--s-paper)] px-5 py-14 sm:px-12">
-          <h2 className="s-display text-center text-4xl font-semibold sm:text-5xl">{t('Tienes preguntas. Aquí las respuestas.', 'You have questions. Here are the answers.')}</h2>
-          <div className="mt-8"><FaqList lang={lang} /></div>
-        </div>
-      </section>
+        {/* Preguntas */}
+        <section className={`py-[8vh] ${pad}`} aria-labelledby="faq-t">
+          <div className="c-panel mx-auto max-w-5xl p-[clamp(24px,5vw,56px)]">
+            <h2 id="faq-t" className="text-[clamp(30px,3.6vw,48px)] font-medium leading-[1.05] tracking-[-0.03em]">{t('Preguntas Frecuentes', 'Frequently Asked Questions')}</h2>
+            <div className="mt-8 divide-y divide-[var(--c-line)] border-y border-[var(--c-line)]">
+              {FAQ.map((f, i) => {
+                const open = openFaq === i;
+                return (
+                  <div key={f.q.es}>
+                    <button type="button" onClick={() => setOpenFaq(open ? -1 : i)} aria-expanded={open} className="flex w-full items-center justify-between gap-4 py-5 text-left text-[17px] font-medium cursor-pointer hover:text-white">
+                      {f.q[lang]}
+                      <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+                    </button>
+                    {open && <p className="pb-5 pr-8 leading-relaxed text-[var(--c-soft)]">{f.a[lang]}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
 
-      <SalesFooter lang={lang} />
+        {/* Cierre en cristal (funciona como pie de página) */}
+        <section className={`pb-[6vh] pt-[14vh] ${pad}`} aria-label={t('Empezar', 'Get started')}>
+          <div className="c-panel mx-auto max-w-[1180px] p-[clamp(28px,5vw,64px)]">
+            <div className="flex flex-wrap items-center justify-between gap-6 border-b border-[var(--c-line)] pb-12">
+              <h2 className="text-[clamp(32px,4.2vw,56px)] font-medium leading-[1.02] tracking-[-0.03em]">
+                {t('¿Listo Para Crear', 'Ready To Create')}
+                <br />
+                {t('Tu Primera Web?', 'Your First Website?')}
+              </h2>
+              <CineButton solid onClick={onOpenApp}>{t('Crear mi web gratis', 'Create my website free')}</CineButton>
+            </div>
+            <div className="grid grid-cols-2 gap-8 border-b border-[var(--c-line)] py-11 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+              <div className="col-span-2 md:col-span-1">
+                <p className="mono text-[15px] font-medium tracking-[.32em]">4HAUS</p>
+                <p className="mt-3 max-w-[260px] text-sm leading-relaxed text-[var(--c-soft)]">{t('Webs con IA que tú creas y vendes. Lo que cobras es tuyo.', 'AI websites you create and sell. What you charge is yours.')}</p>
+              </div>
+              <div>
+                <p className="mono mb-4 text-[10px] text-[var(--c-faint)]">4HAUS</p>
+                <a className="mb-2.5 block text-[15px] text-[var(--c-soft)] hover:text-[var(--c-ink)]" href="/app">4haus Studio</a>
+                <a className="mb-2.5 block text-[15px] text-[var(--c-soft)] hover:text-[var(--c-ink)]" href="/landing">{t('Plan Creador', 'Creator plan')}</a>
+                <a className="mb-2.5 block text-[15px] text-[var(--c-soft)] hover:text-[var(--c-ink)]" href="/creadores">{t('Creadores', 'Creators')}</a>
+              </div>
+              <div>
+                <p className="mono mb-4 text-[10px] text-[var(--c-faint)]">{t('EMPRESAS', 'BUSINESSES')}</p>
+                <button type="button" onClick={onOpenBooking} className="mb-2.5 block text-[15px] text-[var(--c-soft)] hover:text-[var(--c-ink)] cursor-pointer">{t('Agendar una llamada', 'Book a call')}</button>
+                <a className="mb-2.5 block text-[15px] text-[var(--c-soft)] hover:text-[var(--c-ink)]" href="#precios">{t('Precios', 'Pricing')}</a>
+              </div>
+              <div>
+                <p className="mono mb-4 text-[10px] text-[var(--c-faint)]">LEGAL</p>
+                <a className="mb-2.5 block text-[15px] text-[var(--c-soft)] hover:text-[var(--c-ink)]" href="/condiciones">{t('Condiciones de venta', 'Terms of sale')}</a>
+                <a className="mb-2.5 block text-[15px] text-[var(--c-soft)] hover:text-[var(--c-ink)]" href="/terminos-creadores">{t('Términos de creadores', 'Creator terms')}</a>
+              </div>
+            </div>
+            <div className="mono flex flex-wrap justify-between gap-3 pt-6 text-[10px] leading-relaxed text-[var(--c-faint)]">
+              <span>© {new Date().getFullYear()} 4HAUS STUDIO.</span>
+              <span className="max-w-xl normal-case tracking-normal">{t('4haus no promete ingresos: tus resultados dependen de tu trabajo, tu mercado y tus clientes.', '4haus does not promise income: your results depend on your work, your market and your clients.')}</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {preview && <PreviewWindow lang={lang} title={preview.title} src={preview.src} onClose={() => setPreview(null)} onUse={onOpenApp} />}
     </div>
   );
 }

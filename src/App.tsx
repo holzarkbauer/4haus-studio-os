@@ -262,7 +262,7 @@ export default function App() {
 
   return (
     <SpotifyProvider>
-      <div className="relative min-h-screen bg-transparent selection:bg-white selection:text-black overflow-x-hidden">
+      <div className="relative min-h-screen bg-transparent selection:bg-white selection:text-black overflow-x-clip">
         
         {/* Render either 4haus.us (Landing) or 4haus.us/app (Studio OS Workbench) */}
         {currentRoute === 'sales' ? (
