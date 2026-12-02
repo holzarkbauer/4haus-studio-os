@@ -37,6 +37,7 @@ import { HomeTemplatesShowcase } from './HomeTemplatesShowcase';
 import { CaptarClientesFlow } from './CaptarClientesFlow';
 import { WebsiteStudio } from './WebsiteStudio';
 import { LibraryTemplates } from './website/LibraryTemplates';
+import { LearnVideos } from './website/LearnVideos';
 import { VoiceStudio } from './VoiceStudio';
 import { UserHistory } from './UserHistory';
 import { CreatorProgram } from './CreatorProgram';
@@ -268,6 +269,7 @@ export function HomeWorkbench({
             <LibraryTemplates
               isDark={isDark}
               isEn={lang === 'en'}
+              onOpenPlans={onOpenPlans}
               onUse={(id) => {
                 setWebTemplate(id);
                 onSelectSidebarItem('crear-web');
@@ -370,6 +372,8 @@ export function HomeWorkbench({
                   : 'Tutoriales, guías y libros para crear y vender productos digitales.'}
               </p>
             </div>
+
+            <LearnVideos isDark={isDark} isEn={lang === 'en'} />
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[

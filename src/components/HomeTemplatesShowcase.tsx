@@ -469,7 +469,7 @@ export function HomeTemplatesShowcase({ lang, themeMode = 'light', onUseTemplate
           {isEn ? 'Start creating with 4haus Studio' : 'Empieza a crear con 4haus Studio'}
         </h2>
         <p className={`text-sm ${muted}`}>
-          {isEn ? 'Your first credits are free.' : 'Tus primeros créditos son gratis.'}
+          {isEn ? 'Your first mockup is free.' : 'Tu primera maqueta es gratis.'}
         </p>
         <button
           type="button"

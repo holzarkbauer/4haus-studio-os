@@ -28,6 +28,10 @@ export interface StudioTemplateCard {
   description: string;
   category: string;
   preview: string;
+  /** Precio del prompt en descargas (0 = gratis). */
+  price?: number;
+  /** Tiene prompt para descargar y construir en Google AI Studio. */
+  hasPrompt?: boolean;
 }
 
 export interface ComposerPayload {

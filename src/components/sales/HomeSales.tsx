@@ -303,7 +303,7 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
               [t('“No soy técnico.”', '“I’m not technical.”'), t('Si sabes escribir un WhatsApp, sabes usar 4haus. No hay que programar ni diseñar.', 'If you can write a WhatsApp message, you can use 4haus. No coding or design needed.')],
               [t('“No tengo tiempo.”', '“I don’t have time.”'), t('Una maqueta toma de 1 a 3 minutos. Puedes avanzar en ratos libres, a tu ritmo.', 'A mockup takes 1 to 3 minutes. You can move forward in spare moments, at your pace.')],
               [t('“No sé vender.”', '“I don’t know how to sell.”'), t('Llegas con la web ya hecha: el cliente la ve antes de pagar. Daniel te ayuda con el mensaje.', 'You arrive with the site already made: the client sees it before paying. Daniel helps with the message.')],
-              [t('“¿Y si no me funciona?”', '“What if it doesn’t work for me?”'), t('Tu primera web es gratis y el plan se cancela cuando quieras. Pruebas sin arriesgar.', 'Your first site is free and the plan cancels anytime. Try it without risk.')],
+              [t('“¿Y si no me funciona?”', '“What if it doesn’t work for me?”'), t('Tu primera maqueta es gratis y el Pack Inicial cuesta 7 USD, pago único, sin suscripción. Pruebas sin arriesgar.', 'Your first mockup is free and the Starter Pack is 7 USD, one-time, no subscription. Try it without risk.')],
             ].map(([q, a]) => (
               <article key={q} className="c-cell p-8 sm:p-10">
                 <p className="text-[clamp(24px,2.4vw,32px)] font-medium tracking-[-0.02em]">{q}</p>

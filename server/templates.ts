@@ -27,6 +27,11 @@ export interface StudioTemplate {
   category: Category;
   code: string;
   preview: string;
+  /**
+   * Prompt para que el usuario construya la web en Google AI Studio. Es lo único que se
+   * descarga; `code` (la referencia de diseño, a veces de terceros) nunca se entrega.
+   */
+  studioPrompt?: string;
   /** Precio del prompt en descargas. 0 = entra en los 7 prompts gratis. */
   price?: number;
   active: boolean;
@@ -87,6 +92,7 @@ const publicView = (t: StudioTemplate) => ({
   category: t.category,
   preview: t.preview,
   price: Math.max(0, Number(t.price) || 0),
+  hasPrompt: Boolean(t.studioPrompt && t.studioPrompt.trim()),
   createdAt: t.createdAt,
 });
 
@@ -119,10 +125,11 @@ export function registerTemplateRoutes(app: Express) {
     if (!req.auth?.verified || !req.auth.uid) return res.status(401).json({ error: 'Entra con Google para descargar prompts.', authRequired: true });
     const t = await getTemplate(String(req.params.id));
     if (!t) return res.status(404).json({ error: 'Esa plantilla ya no está disponible.' });
+    if (!t.studioPrompt?.trim()) return res.status(404).json({ error: 'Esta plantilla aún no tiene prompt para descargar.' });
     const r = await unlockPrompt(req.auth.uid, isAdmin(req), t.id, Math.max(0, Number(t.price) || 0));
     if (r.ok === false) return res.status(402).json({ error: r.error, paymentRequired: true });
     const s = await creditStatus(req.auth.uid, isAdmin(req));
-    res.json({ name: t.name, prompt: t.code, charged: r.charged, freeLeft: s.freePromptsLeft, descargas: s.descargas });
+    res.json({ name: t.name, prompt: t.studioPrompt, charged: r.charged, freeLeft: s.freePromptsLeft, descargas: s.descargas });
   });
 
   app.get('/api/studio/admin/templates', async (req: Request, res: Response) => {
@@ -145,10 +152,12 @@ export function registerTemplateRoutes(app: Express) {
     }
     const category = (CATEGORIES as readonly string[]).includes(b.category) ? (b.category as Category) : 'portada';
     const price = Math.min(10, Math.max(0, Math.round(Number(b.price) || 0)));
+    const studioPrompt = String(b.studioPrompt || '').trim();
+    if (studioPrompt.length > MAX_CODE) return res.status(400).json({ error: 'El prompt para Google AI Studio es muy largo.' });
     const now = new Date().toISOString();
     const existing = b.id ? (await allTemplates()).find((t) => t.id === String(b.id)) : undefined;
     const t: StudioTemplate = existing
-      ? { ...existing, name, code, category, price, description: String(b.description || '').trim().slice(0, 300), preview: preview || existing.preview }
+      ? { ...existing, name, code, category, price, studioPrompt, description: String(b.description || '').trim().slice(0, 300), preview: preview || existing.preview }
       : {
           id: `tpl_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
           name,
@@ -157,12 +166,21 @@ export function registerTemplateRoutes(app: Express) {
           code,
           preview,
           price,
+          studioPrompt,
           active: true,
           createdAt: now,
           updatedAt: now,
         };
     store(t);
     res.json({ template: { ...publicView(t), active: t.active, codeLength: t.code.length } });
+  });
+
+  // Plantilla completa para editarla desde el CRM.
+  app.get('/api/studio/admin/templates/:id', async (req: Request, res: Response) => {
+    if (!isAdmin(req)) return res.status(403).json({ error: 'Solo para el equipo de 4haus.' });
+    const t = (await allTemplates()).find((x) => x.id === String(req.params.id));
+    if (!t) return res.status(404).json({ error: 'No encontré esa plantilla.' });
+    res.json({ template: { ...publicView(t), code: t.code, studioPrompt: t.studioPrompt || '', active: t.active } });
   });
 
   app.post('/api/studio/admin/templates/:id/toggle', async (req: Request, res: Response) => {

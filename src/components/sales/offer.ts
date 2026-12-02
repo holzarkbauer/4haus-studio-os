@@ -88,6 +88,13 @@ export const PLANS: Plan[] = [
 
 export const planById = (id: string) => PLANS.find((p) => p.id === id) || PLANS[1];
 
+/**
+ * Zona Aprender: tutoriales reales en YouTube. Agrega aquí cada video cuando esté publicado.
+ * Mientras la lista esté vacía, la app muestra "Próximamente" (nunca videos inventados).
+ * Ejemplo: { title: { es: 'Crea tu primera web 3D', en: 'Create your first 3D website' }, url: 'https://youtu.be/xxxx', minutes: 8 }
+ */
+export const LEARN: { title: T2; url: string; minutes?: number }[] = [];
+
 export interface Included {
   title: T2;
   text: T2;

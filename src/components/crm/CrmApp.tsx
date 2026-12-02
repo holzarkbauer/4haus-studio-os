@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Ban,
   Wallet,
+  Coins,
   Megaphone,
   CalendarDays,
   FileSignature,
@@ -31,6 +32,7 @@ import { RUBROS } from '../../constants/rubros';
 import { SalesView, ProposalsView } from './SalesViews';
 import { DocsView } from './DocsView';
 import { TemplatesView, AiStatusBanner } from './TemplatesView';
+import { WalletsView } from './WalletsView';
 
 // CRM interno de 4haus (solo el equipo). Empieza vacío y se llena con datos reales:
 // solicitudes de llamada, pedidos de código, códigos canjeados y negocios buscados.
@@ -79,7 +81,7 @@ const STAGES: Record<Kind, { id: string; es: string; en: string }[]> = {
 
 
 
-type Tab = 'panel' | 'leads' | 'pipeline' | 'buscar' | 'ventas' | 'propuestas' | 'documentos' | 'plantillas';
+type Tab = 'panel' | 'leads' | 'pipeline' | 'buscar' | 'ventas' | 'propuestas' | 'documentos' | 'plantillas' | 'saldos';
 
 interface Props {
   lang: Language;
@@ -141,7 +143,7 @@ export function CrmApp({ lang, themeMode = 'light' }: Props) {
     { group: 'General', items: [{ id: 'panel', label: t('Panel', 'Dashboard'), icon: LayoutDashboard }, { id: 'leads', label: t('Leads (todos)', 'Leads (all)'), icon: Users }] },
     { group: t('Clientes', 'Clients'), items: [{ id: 'pipeline', label: 'Pipeline', icon: KanbanSquare }, { id: 'buscar', label: t('Buscar clientes', 'Find clients'), icon: Search }] },
     { group: t('Ventas', 'Sales'), items: [{ id: 'ventas', label: t('Ventas y comisiones', 'Sales & commissions'), icon: Wallet }, { id: 'propuestas', label: t('Propuestas', 'Proposals'), icon: FileSignature }] },
-    { group: 'Studio', items: [{ id: 'plantillas', label: t('Plantillas', 'Templates'), icon: LayoutTemplate }] },
+    { group: 'Studio', items: [{ id: 'plantillas', label: t('Plantillas', 'Templates'), icon: LayoutTemplate }, { id: 'saldos', label: t('Saldos', 'Balances'), icon: Coins }] },
     { group: 'Marketing', items: [{ label: t('Campañas', 'Campaigns'), icon: Megaphone }, { label: t('Agenda', 'Calendar'), icon: CalendarDays }] },
     { group: t('Equipo', 'Team'), items: [{ label: t('Colaboradores', 'Collaborators'), icon: Briefcase }, { id: 'documentos', label: t('Documentos', 'Documents'), icon: FileText }] },
   ];
@@ -266,6 +268,8 @@ export function CrmApp({ lang, themeMode = 'light' }: Props) {
                 <Leads contacts={contacts} isDark={isDark} t={t} stageLabel={stageLabel} onOpen={setEditing} q={globalQuery} setQ={setGlobalQuery} />
               ) : tab === 'plantillas' ? (
                 <TemplatesView isDark={isDark} t={t} L={L} />
+              ) : tab === 'saldos' ? (
+                <WalletsView isDark={isDark} t={t} />
               ) : tab === 'documentos' ? (
                 <DocsView isDark={isDark} t={t} L={L} />
               ) : tab === 'ventas' ? (

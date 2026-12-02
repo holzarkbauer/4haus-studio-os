@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Eye, EyeOff, ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Eye, EyeOff, ImagePlus, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { ui } from '../../ui/tokens';
 import { compressImage } from '../../utils/attachments';
 
@@ -14,6 +14,8 @@ interface AdminTemplate {
   preview: string;
   active: boolean;
   codeLength: number;
+  price: number;
+  hasPrompt: boolean;
   createdAt: string;
 }
 
@@ -39,7 +41,7 @@ export function TemplatesView({ isDark, t, L }: { isDark: boolean; t: T; L: 'es'
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ name: '', category: 'portada', description: '', code: '', preview: '' });
+  const [form, setForm] = useState<{ id?: string; name: string; category: string; description: string; code: string; preview: string; studioPrompt: string; price: number }>({ name: '', category: 'portada', description: '', code: '', preview: '', studioPrompt: '', price: 0 });
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function load() {
@@ -77,7 +79,7 @@ export function TemplatesView({ isDark, t, L }: { isDark: boolean; t: T; L: 'es'
       const res = await fetch('/api/studio/admin/templates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error((data as any).error || t('No pude guardar.', 'Could not save.'));
-      setForm({ name: '', category: 'portada', description: '', code: '', preview: '' });
+      setForm({ name: '', category: 'portada', description: '', code: '', preview: '', studioPrompt: '', price: 0 });
       setOpen(false);
       load();
     } catch (e) {
@@ -85,6 +87,17 @@ export function TemplatesView({ isDark, t, L }: { isDark: boolean; t: T; L: 'es'
     } finally {
       setSaving(false);
     }
+  }
+
+  async function edit(id: string) {
+    setError(null);
+    const res = await fetch(`/api/studio/admin/templates/${id}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return setError((data as any).error || t('No pude abrir la plantilla.', 'Could not open the template.'));
+    const tp = (data as any).template;
+    setForm({ id: tp.id, name: tp.name, category: tp.category, description: tp.description || '', code: tp.code, preview: tp.preview || '', studioPrompt: tp.studioPrompt || '', price: Number(tp.price) || 0 });
+    setOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function toggle(id: string) {
@@ -110,7 +123,7 @@ export function TemplatesView({ isDark, t, L }: { isDark: boolean; t: T; L: 'es'
           </p>
         </div>
         {!open && (
-          <button type="button" onClick={() => setOpen(true)} className={s.primaryButton}>
+          <button type="button" onClick={() => { setForm({ name: '', category: 'portada', description: '', code: '', preview: '', studioPrompt: '', price: 0 }); setOpen(true); }} className={s.primaryButton}>
             <Plus className="w-4 h-4" /> {t('Agregar plantilla', 'Add template')}
           </button>
         )}
@@ -147,6 +160,19 @@ export function TemplatesView({ isDark, t, L }: { isDark: boolean; t: T; L: 'es'
             <textarea value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} rows={10} className={`${s.input} font-mono text-[11px]`} />
             <span className={s.faint}>{form.code.length.toLocaleString('es')} / 60.000</span>
           </label>
+          <label className="block text-xs space-y-1">
+            <span className={s.muted}>{t('Prompt para Google AI Studio (es lo que descarga el usuario; escríbelo tú, sin código de terceros)', 'Google AI Studio prompt (what users download; write it yourself, no third-party code)')}</span>
+            <textarea value={form.studioPrompt} onChange={(e) => setForm({ ...form, studioPrompt: e.target.value })} rows={6} placeholder={t('Déjalo vacío si esta plantilla no tendrá prompt descargable.', 'Leave empty if this template has no downloadable prompt.')} className={`${s.input} text-xs`} />
+          </label>
+          <label className="block text-xs space-y-1 max-w-xs">
+            <span className={s.muted}>{t('Precio del prompt', 'Prompt price')}</span>
+            <select value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} className={s.input}>
+              <option value={0}>{t('Gratis (entra en los 7 gratis)', 'Free (counts toward the 7 free)')}</option>
+              <option value={1}>{t('1 descarga', '1 download')}</option>
+              <option value={2}>{t('2 descargas', '2 downloads')}</option>
+              <option value={3}>{t('3 descargas', '3 downloads')}</option>
+            </select>
+          </label>
           {media.length > 0 && (
             <div className="flex gap-2 rounded-xl p-3 text-xs bg-amber-50 text-amber-800">
               <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -166,7 +192,7 @@ export function TemplatesView({ isDark, t, L }: { isDark: boolean; t: T; L: 'es'
           <div className="flex justify-end">
             <button type="button" onClick={save} disabled={saving} className={s.primaryButton}>
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-              {t('Publicar en 4haus Studio', 'Publish to 4haus Studio')}
+              {form.id ? t('Guardar cambios', 'Save changes') : t('Publicar en 4haus Studio', 'Publish to 4haus Studio')}
             </button>
           </div>
         </div>
@@ -186,9 +212,12 @@ export function TemplatesView({ isDark, t, L }: { isDark: boolean; t: T; L: 'es'
               <div className="p-3 space-y-1">
                 <p className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-[#1D1D1F]'}`}>{it.name}</p>
                 <p className={`text-xs ${s.faint}`}>
-                  {(CATS.find((c) => c.id === it.category) || CATS[0])[L]} · {it.codeLength.toLocaleString('es')} {t('caracteres', 'chars')} · {new Date(it.createdAt).toLocaleDateString('es-PE')}
+                  {(CATS.find((c) => c.id === it.category) || CATS[0])[L]} · {it.codeLength.toLocaleString('es')} {t('caracteres', 'chars')} · {it.hasPrompt ? (it.price ? t(`prompt: ${it.price} descarga(s)`, `prompt: ${it.price} download(s)`) : t('prompt gratis', 'free prompt')) : t('sin prompt', 'no prompt')} · {new Date(it.createdAt).toLocaleDateString('es-PE')}
                 </p>
                 <div className="flex gap-1.5 pt-1">
+                  <button type="button" onClick={() => edit(it.id)} className={s.secondaryButton}>
+                    <Pencil className="w-3.5 h-3.5" /> {t('Editar', 'Edit')}
+                  </button>
                   <button type="button" onClick={() => toggle(it.id)} className={s.secondaryButton}>
                     {it.active ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     {it.active ? t('Ocultar', 'Hide') : t('Mostrar', 'Show')}
