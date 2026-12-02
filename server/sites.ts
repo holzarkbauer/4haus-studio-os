@@ -12,7 +12,7 @@ import type { Express, Request, Response } from 'express';
 import { aiBudgetAvailable, recordAiSpend, priceFor } from './daniel.ts';
 import { loadJsonDoc, saveJsonDoc, loadServerDoc, saveServerDoc } from './storage.ts';
 import { ClaudeApiError, KnownAiError, classifyAiError, noteAiFailure, noteAiSuccess, type AiErrorCode } from './aiErrors.ts';
-import { LEVELS, parseLevel, upgradeReason, chargeCredits, refundCredits, addCreditSpend, creditStatus, type SiteLevel } from './siteCredits.ts';
+import { LEVELS, parseLevel, upgradeReason, editBlockReason, chargeCredits, refundCredits, addCreditSpend, creditStatus, markGuestSampleClaimed, useDownload, type SiteLevel, type Charge } from './siteCredits.ts';
 import { getTemplate, templateBrief } from './templates.ts';
 
 const MODEL = 'claude-sonnet-5-5';
@@ -52,6 +52,8 @@ export interface Site {
   /** Nivel elegido (define créditos y largo máximo). */
   level?: SiteLevel;
   templateId?: string;
+  /** Maquetas descontadas (gratis y pagadas) para devolverlas si la web falla. */
+  charge?: Charge;
   /** Lo que se le pidió a la IA (para poder reintentar sin volver a subir nada). */
   input?: { attachments: SiteAttachment[]; imageIds: string[] };
   errorCode?: AiErrorCode;
@@ -523,7 +525,8 @@ async function runGeneration(site: Site, io: WorkspaceIO, unlimited: boolean, ca
     site.adminError = info.adminMessage;
     site.adminAction = info.adminAction;
     if (!site.sample) {
-      await refundCredits(site.ownerId, unlimited, site.level || 'completa');
+      await refundCredits(site.ownerId, unlimited, site.charge);
+      site.charge = undefined;
       const u = await usageFor(site.ownerId);
       u.gen = Math.max(0, u.gen - 1);
       saveUsage();
@@ -692,6 +695,7 @@ export function registerSiteRoutes(app: Express, io: WorkspaceIO) {
     }
     guestWs.sites = [];
     io.write(guestWs, anonId);
+    if (moved > 0) await markGuestSampleClaimed(uid);
     res.json({ moved });
   });
 
@@ -708,6 +712,7 @@ export function registerSiteRoutes(app: Express, io: WorkspaceIO) {
     // Los visitantes sin registro solo hacen la muestra (nivel básica).
     const level: SiteLevel = guest ? 'basica' : parseLevel(req.body?.level);
     const templateId = String(req.body?.templateId || '');
+    let charge: Charge | undefined;
     if (templateId && !(await getTemplate(templateId))) return res.status(400).json({ error: 'Esa plantilla ya no está disponible. Elige otra.' });
     if (guest) {
       const ws = io.read(uid);
@@ -728,7 +733,7 @@ export function registerSiteRoutes(app: Express, io: WorkspaceIO) {
       if (u.gen >= DAILY_GENERATIONS && !admin) return res.status(429).json({ error: `Ya creaste ${DAILY_GENERATIONS} webs hoy. Puedes seguir ajustando las que tienes o volver mañana.` });
       u.gen += 1;
       saveUsage();
-      await chargeCredits(uid, admin, level);
+      charge = await chargeCredits(uid, admin, level);
     }
 
     const now = new Date().toISOString();
@@ -750,6 +755,7 @@ export function registerSiteRoutes(app: Express, io: WorkspaceIO) {
       sample: guest,
       level,
       templateId: templateId || undefined,
+      charge,
       input: { attachments: inputs.attachments, imageIds },
       costUsd: 0,
       createdAt: now,
@@ -778,7 +784,7 @@ export function registerSiteRoutes(app: Express, io: WorkspaceIO) {
       const u = await usageFor(uid);
       u.gen += 1;
       saveUsage();
-      await chargeCredits(uid, admin, level);
+      site.charge = await chargeCredits(uid, admin, level);
       site.level = level;
     }
     site.status = 'generating';
@@ -807,10 +813,8 @@ export function registerSiteRoutes(app: Express, io: WorkspaceIO) {
     const instruction = String(req.body?.instruction || '').trim().slice(0, 1500);
     if (instruction.length < 4) return res.status(400).json({ error: 'Describe el cambio que quieres.' });
     if (!(await aiBudgetAvailable())) return res.status(429).json({ error: 'Hoy se alcanzó el límite de uso de IA de la plataforma. Vuelve mañana.' });
-    const credits = await creditStatus(uid, admin);
-    if (!credits.unlimited && (credits.expired || credits.overBudget)) {
-      return res.status(402).json({ error: credits.expired ? 'Terminaron tus 7 días de prueba. Mejora tu plan para seguir haciendo cambios.' : 'Usaste todo lo incluido en tu prueba. Mejora tu plan para seguir haciendo cambios.', upgradeRequired: true });
-    }
+    const blocked = await editBlockReason(uid, admin);
+    if (blocked) return res.status(402).json({ error: blocked, upgradeRequired: true });
     const u = await usageFor(uid);
     if (u.edit >= DAILY_EDITS && !admin) return res.status(429).json({ error: `Llegaste a ${DAILY_EDITS} cambios hoy. Vuelve mañana para seguir.` });
     u.edit += 1;
@@ -840,9 +844,19 @@ export function registerSiteRoutes(app: Express, io: WorkspaceIO) {
     const site = await loadSite(String(req.params.id));
     if (!site || site.ownerId !== uid) return res.status(404).json({ error: 'No encontré esa web.' });
     if (!site.html) return res.status(409).json({ error: 'La web aún no está lista.' });
-    // Hasta conectar los pagos, solo descargan los administradores (para probar).
+    // Cada web final usa 1 descarga del saldo; volver a bajar la misma no cobra otra vez.
     if (!site.paid && !adminUids().includes(uid)) {
-      return res.status(402).json({ error: 'La descarga desde 27 USD estará disponible muy pronto.', paymentRequired: true });
+      if (!(await useDownload(uid))) {
+        const s = await creditStatus(uid, false);
+        return res.status(402).json({
+          error: s.everPaid
+            ? 'Se te acabaron las descargas. Renueva tu plan o únete a la Comunidad para descargar más webs.'
+            : 'Para descargar tu web sin marca de agua, activa el Pack Inicial de 7 USD: 7 maquetas y 2 descargas.',
+          paymentRequired: true,
+        });
+      }
+      site.paid = true;
+      saveSite(site, io);
     }
     const name = site.title.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mi-web';
     res.setHeader('Content-Type', 'text/html; charset=utf-8');

@@ -16,6 +16,7 @@ import { registerCrmSalesRoutes } from './server/crmSales.ts';
 import { registerDocsRoutes } from './server/docsLibrary.ts';
 import { registerTemplateRoutes } from './server/templates.ts';
 import { registerVoiceRoutes } from './server/voice.ts';
+import { registerWalletRoutes } from './server/siteCredits.ts';
 import { registerAiStatusRoute } from './server/aiErrors.ts';
 import { hydrateWorkspace, persistWorkspace, storageMode } from './server/storage.ts';
 
@@ -2388,6 +2389,7 @@ registerCrmSalesRoutes(app);
 registerDocsRoutes(app);
 registerTemplateRoutes(app);
 registerVoiceRoutes(app);
+registerWalletRoutes(app);
 registerAiStatusRoute(app);
 
 // Start Server with Vite Middleware in Development or Static in Production

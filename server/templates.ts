@@ -10,6 +10,7 @@ import path from 'path';
 import type { Express, Request, Response } from 'express';
 import { saveJsonDoc, listJsonDocs, loadJsonDoc, storageMode } from './storage.ts';
 import { isAdmin } from './crm.ts';
+import { unlockPrompt, unlockedPrompts, creditStatus, FREE_PROMPTS } from './siteCredits.ts';
 
 const COLLECTION = 'studioTemplates';
 const FILE = path.resolve(process.cwd(), 'data', 'studio-templates.json');
@@ -26,6 +27,8 @@ export interface StudioTemplate {
   category: Category;
   code: string;
   preview: string;
+  /** Precio del prompt en descargas. 0 = entra en los 7 prompts gratis. */
+  price?: number;
   active: boolean;
   deleted?: boolean;
   createdAt: string;
@@ -83,6 +86,7 @@ const publicView = (t: StudioTemplate) => ({
   description: t.description,
   category: t.category,
   preview: t.preview,
+  price: Math.max(0, Number(t.price) || 0),
   createdAt: t.createdAt,
 });
 
@@ -99,9 +103,26 @@ ${t.code}
 
 export function registerTemplateRoutes(app: Express) {
   // Público: lo que se muestra en 4haus Studio (sin el código).
-  app.get('/api/studio/templates', async (_req: Request, res: Response) => {
+  app.get('/api/studio/templates', async (req: Request, res: Response) => {
     const list = (await allTemplates()).filter((t) => t.active);
-    res.json({ templates: list.map(publicView) });
+    const uid = req.auth?.verified ? req.auth.uid : null;
+    let mine: { unlocked: string[]; freeLeft: number; freeTotal: number; descargas: number; unlimited: boolean } | null = null;
+    if (uid) {
+      const s = await creditStatus(uid, isAdmin(req));
+      mine = { unlocked: await unlockedPrompts(uid), freeLeft: s.freePromptsLeft, freeTotal: s.freePromptsTotal, descargas: s.descargas, unlimited: s.unlimited };
+    }
+    res.json({ templates: list.map(publicView), mine, freePrompts: FREE_PROMPTS() });
+  });
+
+  // Descargar el prompt de una plantilla para construir la web en Google AI Studio.
+  app.post('/api/studio/templates/:id/prompt', async (req: Request, res: Response) => {
+    if (!req.auth?.verified || !req.auth.uid) return res.status(401).json({ error: 'Entra con Google para descargar prompts.', authRequired: true });
+    const t = await getTemplate(String(req.params.id));
+    if (!t) return res.status(404).json({ error: 'Esa plantilla ya no está disponible.' });
+    const r = await unlockPrompt(req.auth.uid, isAdmin(req), t.id, Math.max(0, Number(t.price) || 0));
+    if (r.ok === false) return res.status(402).json({ error: r.error, paymentRequired: true });
+    const s = await creditStatus(req.auth.uid, isAdmin(req));
+    res.json({ name: t.name, prompt: t.code, charged: r.charged, freeLeft: s.freePromptsLeft, descargas: s.descargas });
   });
 
   app.get('/api/studio/admin/templates', async (req: Request, res: Response) => {
@@ -123,10 +144,11 @@ export function registerTemplateRoutes(app: Express) {
       return res.status(400).json({ error: 'La imagen de muestra no es válida o es muy pesada.' });
     }
     const category = (CATEGORIES as readonly string[]).includes(b.category) ? (b.category as Category) : 'portada';
+    const price = Math.min(10, Math.max(0, Math.round(Number(b.price) || 0)));
     const now = new Date().toISOString();
     const existing = b.id ? (await allTemplates()).find((t) => t.id === String(b.id)) : undefined;
     const t: StudioTemplate = existing
-      ? { ...existing, name, code, category, description: String(b.description || '').trim().slice(0, 300), preview: preview || existing.preview }
+      ? { ...existing, name, code, category, price, description: String(b.description || '').trim().slice(0, 300), preview: preview || existing.preview }
       : {
           id: `tpl_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
           name,
@@ -134,6 +156,7 @@ export function registerTemplateRoutes(app: Express) {
           category,
           code,
           preview,
+          price,
           active: true,
           createdAt: now,
           updatedAt: now,

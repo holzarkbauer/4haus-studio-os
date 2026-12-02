@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, ChevronDown, Loader2, Lock, Play, X } from 'lucide-react';
-import { FAQ, INCLUDED, OFFER, type L } from './offer';
+import { FAQ, INCLUDED, PLANS, planById, type L, type PlanId } from './offer';
 
 // Piezas compartidas por el home y la sales page.
 
@@ -81,8 +81,12 @@ export function IncludedList({ lang, compact = false }: { lang: L; compact?: boo
  * Formulario de compra. Hasta conectar Mercado Pago, guarda la solicitud en el CRM y el equipo
  * envía el enlace de pago por WhatsApp. El texto lo dice tal cual.
  */
-export function CheckoutCard({ lang, id = 'empezar' }: { lang: L; id?: string }) {
+export function CheckoutCard({ lang, id = 'empezar', planId = 'pack-inicial' }: { lang: L; id?: string; planId?: PlanId }) {
   const t = (es: string, en: string) => (lang === 'en' ? en : es);
+  const [chosen, setChosen] = useState<PlanId>(planId === 'gratis' ? 'pack-inicial' : planId);
+  const plan = planById(chosen);
+  const monthly = plan.id === 'comunidad';
+  const planName = plan.name[lang];
   const [form, setForm] = useState({ name: '', email: '', whatsapp: '', country: '' });
   const [agree, setAgree] = useState(false);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
@@ -104,8 +108,8 @@ export function CheckoutCard({ lang, id = 'empezar' }: { lang: L; id?: string })
           name: form.name,
           contact: `${form.email} · WhatsApp ${form.whatsapp}`,
           business: form.country,
-          packageId: 'plan-creador-7',
-          message: `Sales page /landing: quiere el Plan Creador de ${OFFER.price} USD/mes.`,
+          packageId: plan.leadPackage,
+          message: `Quiere ${plan.name.es} de ${plan.price} USD${monthly ? ' al mes' : ' (pago único)'}.`,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -125,7 +129,7 @@ export function CheckoutCard({ lang, id = 'empezar' }: { lang: L; id?: string })
         </span>
         <p className="s-display text-2xl font-semibold">{t('Tu lugar está reservado', 'Your spot is reserved')}</p>
         <p className="text-[var(--s-muted)]">
-          {t(`Te escribimos por WhatsApp en menos de 24 horas con tu enlace de pago de ${OFFER.price} USD y los pasos para entrar.`, `We will message you on WhatsApp within 24 hours with your ${OFFER.price} USD payment link and how to get in.`)}
+          {t(`Te escribimos por WhatsApp en menos de 24 horas con tu enlace de pago de ${plan.price} USD y los pasos para entrar.`, `We will message you on WhatsApp within 24 hours with your ${plan.price} USD payment link and how to get in.`)}
         </p>
       </div>
     );
@@ -133,9 +137,24 @@ export function CheckoutCard({ lang, id = 'empezar' }: { lang: L; id?: string })
 
   return (
     <form id={id} onSubmit={submit} className="rounded-3xl border border-[var(--s-line)] bg-white p-6 sm:p-8 space-y-5" noValidate>
+      <div role="group" aria-label={t('Plan', 'Plan')} className="flex flex-wrap gap-1.5 rounded-2xl bg-[var(--s-paper)] p-1">
+        {PLANS.filter((p) => p.price > 0).map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            aria-pressed={p.id === chosen}
+            onClick={() => setChosen(p.id)}
+            className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer ${p.id === chosen ? 'bg-white shadow-sm' : 'text-[var(--s-muted)]'}`}
+          >
+            {p.name[lang]} · {p.price} USD
+          </button>
+        ))}
+      </div>
       <div>
         <p className="s-display text-2xl font-semibold leading-tight">{t('Empieza hoy', 'Start today')}</p>
-        <p className="text-sm text-[var(--s-muted)] mt-1">{t(`Plan Creador · ${OFFER.price} USD al mes · cancela cuando quieras`, `Creator plan · ${OFFER.price} USD a month · cancel anytime`)}</p>
+        <p className="text-sm text-[var(--s-muted)] mt-1">{monthly
+            ? t(`${planName} · ${plan.price} USD al mes · cancela cuando quieras`, `${planName} · ${plan.price} USD a month · cancel anytime`)
+            : t(`${planName} · ${plan.price} USD · pago único`, `${planName} · ${plan.price} USD · one-time`)}</p>
       </div>
       <div className="grid gap-1">
         <label className="sr-only" htmlFor={`${id}-name`}>{t('Nombre', 'Name')}</label>
@@ -149,19 +168,21 @@ export function CheckoutCard({ lang, id = 'empezar' }: { lang: L; id?: string })
       </div>
       <div className="flex items-baseline justify-between border-t border-[var(--s-line)] pt-4 text-sm">
         <span className="font-semibold">{t('Total hoy', 'Total today')}</span>
-        <span className="s-display text-2xl font-bold">{OFFER.price} USD</span>
+        <span className="s-display text-2xl font-bold">{plan.price} USD</span>
       </div>
       <label className="flex gap-2.5 text-xs text-[var(--s-muted)] leading-relaxed cursor-pointer">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--s-red)]" />
         <span>
-          {t(`Entiendo que el Plan Creador cuesta ${OFFER.price} USD al mes, que se renueva cada mes y que puedo cancelarlo cuando quiera. Acepto los `, `I understand the Creator plan costs ${OFFER.price} USD a month, renews monthly and I can cancel anytime. I accept the `)}
+          {monthly
+            ? t(`Entiendo que ${planName} cuesta ${plan.price} USD al mes, que se renueva cada mes y que puedo cancelarla cuando quiera. Acepto los `, `I understand ${planName} costs ${plan.price} USD a month, renews monthly and I can cancel anytime. I accept the `)
+            : t(`Entiendo que ${planName} cuesta ${plan.price} USD en un solo pago y que mi saldo de maquetas y descargas no se renueva solo. Acepto los `, `I understand ${planName} costs ${plan.price} USD in a single payment and my balance does not renew on its own. I accept the `)}
           <a href="/terminos-creadores" className="underline">{t('Términos del Programa de creadores', 'Creator Program Terms')}</a>.
         </span>
       </label>
       {error && <p className="text-sm text-[var(--s-red-press)]" role="alert">{error}</p>}
       <button type="submit" disabled={state === 'sending'} className="s-btn-red w-full text-base py-4">
         {state === 'sending' && <Loader2 className="h-4 w-4 animate-spin" />}
-        {t(`Quiero empezar por ${OFFER.price} USD`, `Start for ${OFFER.price} USD`)}
+        {t(`Quiero empezar por ${plan.price} USD`, `Start for ${plan.price} USD`)}
       </button>
       <p className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--s-muted)]">
         <Lock className="h-3 w-3" /> {t('Te enviamos el enlace de pago seguro (Mercado Pago) por WhatsApp.', 'We send you the secure payment link (Mercado Pago) on WhatsApp.')}

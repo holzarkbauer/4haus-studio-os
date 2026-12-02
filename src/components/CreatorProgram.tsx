@@ -34,12 +34,12 @@ interface CreatorProgramProps {
   onGoogleLogin?: () => void;
 }
 
+// Mismos planes que sales/offer.ts.
 const PLANS = [
-  { price: { es: '0 USD', en: '$0' }, note: { es: 'Hasta 3 maquetas', en: 'Up to 3 mockups' } },
-  { price: { es: '1 USD', en: '$1' }, note: { es: 'Prueba de 7 días', en: '7-day trial' } },
-  { price: { es: '7 USD/mes', en: '$7/mo' }, note: { es: '+ extras a elección', en: '+ optional extras' } },
-  { price: { es: '27 USD/mes', en: '$27/mo' }, note: { es: '+ extras a elección', en: '+ optional extras' } },
-  { price: { es: '47 USD/mes', en: '$47/mo' }, note: { es: '+ extras a elección', en: '+ optional extras' } },
+  { price: { es: '0 USD', en: '$0' }, note: { es: '7 prompts + 1 maqueta con IA', en: '7 prompts + 1 AI mockup' } },
+  { price: { es: '7 USD', en: '$7' }, note: { es: 'Pack Inicial · pago único', en: 'Starter Pack · one-time' } },
+  { price: { es: '27 USD', en: '$27' }, note: { es: 'Plan Creador · pago único', en: 'Creator Plan · one-time' } },
+  { price: { es: '47 USD/mes', en: '$47/mo' }, note: { es: 'Comunidad', en: 'Community' } },
 ];
 
 export function CreatorProgram({ lang, themeMode = 'light', userId, isLoggingIn, onGoogleLogin }: CreatorProgramProps) {

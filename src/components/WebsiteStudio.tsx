@@ -91,10 +91,11 @@ interface WebsiteStudioProps {
 
 interface CreditInfo {
   unlimited: boolean;
-  total: number;
   left: number;
-  endsAt: string | null;
-  expired: boolean;
+  freeLeft: number;
+  maquetas: number;
+  descargas: number;
+  everPaid: boolean;
   overBudget: boolean;
 }
 
@@ -328,7 +329,7 @@ export function WebsiteStudio({ lang, themeMode = 'light', userId, isLoggingIn, 
     }
     const res = await fetch(`/api/studio/sites/${site.id}/download`);
     if (res.status === 402) {
-      setShowPackages(true);
+      setUpgrade(await readError(res, t('Necesitas una descarga disponible.', 'You need a download available.')));
       return;
     }
     if (!res.ok) {
@@ -342,6 +343,7 @@ export function WebsiteStudio({ lang, themeMode = 'light', userId, isLoggingIn, 
     a.download = `${site.title || 'mi-web'}.html`;
     a.click();
     URL.revokeObjectURL(url);
+    loadList(); // actualiza las descargas que le quedan
   }
 
   function openInTab() {
@@ -416,9 +418,11 @@ export function WebsiteStudio({ lang, themeMode = 'light', userId, isLoggingIn, 
         />
         {!guest && credits && !credits.unlimited && (
           <p className={`text-xs ${s.faint}`}>
-            {credits.endsAt
-              ? t(`Prueba: ${credits.left} de ${credits.total} créditos · vence el ${new Date(credits.endsAt).toLocaleDateString('es-PE')}`, `Trial: ${credits.left} of ${credits.total} credits · ends ${new Date(credits.endsAt).toLocaleDateString('en-US')}`)
-              : t(`Prueba de 7 días: ${credits.total} créditos (empiezan a contar con tu primera web)`, `7-day trial: ${credits.total} credits (start counting with your first website)`)}
+            {credits.everPaid
+              ? t(`Tu saldo: ${credits.left} maqueta(s) y ${credits.descargas} descarga(s) de webs finales`, `Your balance: ${credits.left} mockup(s) and ${credits.descargas} final download(s)`)
+              : credits.freeLeft > 0
+                ? t('Tienes 1 maqueta gratis con IA (con marca de agua).', 'You have 1 free AI mockup (watermarked).')
+                : t(`Tu saldo: ${credits.left} maqueta(s) y ${credits.descargas} descarga(s)`, `Your balance: ${credits.left} mockup(s) and ${credits.descargas} download(s)`)}
           </p>
         )}
         {guest && <p className={`text-xs ${s.faint}`}>{t('Tu primera maqueta es gratis, sin registro.', 'Your first mockup is free, no sign-up.')}</p>}
@@ -585,7 +589,7 @@ export function WebsiteStudio({ lang, themeMode = 'light', userId, isLoggingIn, 
               )}
               {site.errorCode === 'larga' && site.level !== 'avanzada' && !site.sample && (
                 <button type="button" onClick={() => retry('avanzada')} disabled={busy} className={`${s.secondaryButton} w-full justify-center`}>
-                  {t('Reintentar en nivel Avanzada (3 créditos)', 'Retry as Advanced (3 credits)')}
+                  {t('Reintentar en nivel Avanzada (2 maquetas)', 'Retry as Advanced (2 mockups)')}
                 </button>
               )}
               <button type="button" onClick={() => { setSite(null); loadList(); }} className={`${s.ghostButton} w-full justify-center`}>

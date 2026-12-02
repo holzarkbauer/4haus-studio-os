@@ -54,8 +54,8 @@ interface Props {
 
 const LEVELS: { id: SiteLevel; credits: number; es: [string, string]; en: [string, string] }[] = [
   { id: 'basica', credits: 1, es: ['Básica', 'Landing de una página'], en: ['Basic', 'One-page landing'] },
-  { id: 'completa', credits: 2, es: ['Completa', 'Web con todas sus secciones'], en: ['Complete', 'Full website'] },
-  { id: 'avanzada', credits: 3, es: ['Avanzada', 'Larga, con efectos y plantillas'], en: ['Advanced', 'Long, with effects and templates'] },
+  { id: 'completa', credits: 1, es: ['Completa', 'Web con todas sus secciones'], en: ['Complete', 'Full website'] },
+  { id: 'avanzada', credits: 2, es: ['Avanzada', 'Larga, con efectos y plantillas'], en: ['Advanced', 'Long, with effects and templates'] },
 ];
 
 export function WebComposer({ isDark, isEn, guest, busy, disabled, creditsLeft, templates, initialTemplateId, prefill, onSubmit }: Props) {
@@ -273,7 +273,7 @@ export function WebComposer({ isDark, isEn, guest, busy, disabled, creditsLeft, 
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className={s.heading}>{t('Nivel de la web', 'Website level')}</h3>
             <span className={`text-xs ${s.faint}`}>
-              {creditsLeft === null ? t('Sin límite de créditos (administrador)', 'No credit limit (admin)') : t(`Te quedan ${creditsLeft} crédito(s)`, `${creditsLeft} credit(s) left`)}
+              {creditsLeft === null ? t('Sin límite de maquetas (administrador)', 'No mockup limit (admin)') : t(`Te quedan ${creditsLeft} maqueta(s)`, `${creditsLeft} mockup(s) left`)}
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="radiogroup" aria-label={t('Nivel de la web', 'Website level')}>
@@ -292,7 +292,7 @@ export function WebComposer({ isDark, isEn, guest, busy, disabled, creditsLeft, 
                   } ${tooMany ? 'opacity-50' : ''}`}
                 >
                   <span className={`block text-sm font-semibold ${isDark ? 'text-white' : 'text-[#1D1D1F]'}`}>
-                    {lv[isEn ? 'en' : 'es'][0]} · {lv.credits} {lv.credits === 1 ? t('crédito', 'credit') : t('créditos', 'credits')}
+                    {lv[isEn ? 'en' : 'es'][0]} · {lv.credits} {lv.credits === 1 ? t('maqueta', 'mockup') : t('maquetas', 'mockups')}
                   </span>
                   <span className={`block text-xs mt-0.5 ${s.muted}`}>{lv[isEn ? 'en' : 'es'][1]}</span>
                 </button>

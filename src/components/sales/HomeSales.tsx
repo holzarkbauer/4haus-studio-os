@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Pause, Play } from 'lucide-react';
 import { LangSwitch, PreviewWindow } from './SalesParts';
-import { FAQ, OFFER, SHOWCASE, TESTIMONIALS, type L } from './offer';
+import { FAQ, PLANS, SHOWCASE, TESTIMONIALS, type L } from './offer';
 
 // Home de 4haus.us en estilo "Cinemática 4D": la casa de cristal de 4haus avanza cuadro a cuadro
 // detrás de la página mientras haces scroll, con titulares grandes por capítulos y paneles de
@@ -391,28 +391,37 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
         {/* Precios */}
         <section id="precios" className={`py-[10vh] ${pad}`} aria-labelledby="precios-t">
           <h2 id="precios-t" className="mb-10 text-[clamp(34px,4.4vw,60px)] font-medium leading-[1.02] tracking-[-0.03em]">{t('Elige Cómo Empezar', 'Choose How To Start')}</h2>
-          <div className="grid gap-px bg-[var(--c-line)] lg:grid-cols-3">
-            {[
-              { tag: t('GRATIS', 'FREE'), name: t('Tu primera maqueta', 'Your first mockup'), price: '0 USD', note: t('sin registrarte', 'no sign-up'), items: [t('Una maqueta con portada 3D', 'One mockup with a 3D hero'), t('Mírala antes de pagar nada', 'See it before paying anything')], cta: t('Crear gratis', 'Create free'), action: onOpenApp, solid: false },
-              { tag: t('PARA CREADORES', 'FOR CREATORS'), name: t('Plan Creador', 'Creator plan'), price: `${OFFER.price} USD`, note: t('al mes · cancela cuando quieras', 'a month · cancel anytime'), items: [t(`${OFFER.monthlyCredits} créditos al mes para crear webs`, `${OFFER.monthlyCredits} credits a month`), t('Todas las plantillas y estilos nuevos', 'All templates and new styles'), t('Captar clientes: 5 búsquedas al día', 'Find clients: 5 searches a day'), t('Daniel y el estudio de voz', 'Daniel and the voice studio')], cta: t('Elegir Plan Creador', 'Choose Creator plan'), href: '/landing', solid: true },
-              { tag: t('PARA EMPRESAS', 'FOR BUSINESSES'), name: t('Te la hacemos', 'We build it for you'), price: t('desde 500 USD', 'from 500 USD'), note: t('pago único', 'one-time'), items: [t('Landing 3D: 500 USD', '3D landing: 500 USD'), t('Web profesional: 1.000 USD', 'Professional site: 1,000 USD'), t('Web + ventas: 2.000 USD', 'Website + sales: 2,000 USD'), t('Sistema completo: 3.000 USD', 'Complete system: 3,000 USD')], cta: t('Agendar una llamada', 'Book a call'), action: onOpenBooking, solid: false },
-            ].map((pl) => (
-              <article key={pl.name} className={`c-cell flex flex-col p-8 ${pl.solid ? 'outline outline-1 -outline-offset-1 outline-[var(--c-accent)]' : ''}`}>
-                <p className="mono text-[11px] text-[var(--c-accent)]">{pl.tag}</p>
-                <h3 className="mt-3 text-[28px] font-medium tracking-[-0.02em]">{pl.name}</h3>
-                <p className="mt-4 text-[40px] font-medium leading-none tracking-[-0.03em]">{pl.price}</p>
-                <p className="mt-1 text-sm text-[var(--c-faint)]">{pl.note}</p>
-                <ul className="mt-6 flex-1 space-y-2.5 text-[15px] text-[var(--c-soft)]">
-                  {pl.items.map((x) => (
-                    <li key={x} className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--c-ink)]" strokeWidth={2.5} />{x}</li>
-                  ))}
-                </ul>
-                <div className="mt-8">
-                  {pl.href ? <CineButton href={pl.href} solid>{pl.cta}</CineButton> : <CineButton onClick={pl.action} solid={pl.solid}>{pl.cta}</CineButton>}
-                </div>
-              </article>
-            ))}
+          <div className="grid gap-px bg-[var(--c-line)] sm:grid-cols-2 lg:grid-cols-4">
+            {PLANS.map((pl) => {
+              const featured = pl.id === 'pack-inicial';
+              return (
+                <article key={pl.id} className={`c-cell flex flex-col p-7 ${featured ? 'outline outline-1 -outline-offset-1 outline-[var(--c-accent)]' : ''}`}>
+                  {featured && <p className="mono text-[11px] text-[var(--c-accent)]">{t('PARA EMPEZAR A VENDER', 'TO START SELLING')}</p>}
+                  <h3 className="mt-3 text-[26px] font-medium tracking-[-0.02em]">{pl.name[lang]}</h3>
+                  <p className="mt-4 text-[40px] font-medium leading-none tracking-[-0.03em]">{pl.price} USD</p>
+                  <p className="mt-1 text-sm text-[var(--c-faint)]">{pl.note[lang]}</p>
+                  <ul className="mt-6 flex-1 space-y-2.5 text-[15px] text-[var(--c-soft)]">
+                    {pl.items.map((x) => (
+                      <li key={x.es} className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--c-ink)]" strokeWidth={2.5} />{x[lang]}</li>
+                    ))}
+                  </ul>
+                  <div className="mt-8">
+                    {pl.id === 'gratis' ? (
+                      <CineButton onClick={onOpenApp}>{t('Empezar gratis', 'Start free')}</CineButton>
+                    ) : (
+                      <CineButton href={pl.id === 'pack-inicial' ? '/landing' : `/landing?plan=${pl.id}#empezar`} solid={featured}>
+                        {t(`Elegir ${pl.name.es}`, `Choose ${pl.name.en}`)}
+                      </CineButton>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
+          <p className="mt-8 text-[15px] text-[var(--c-soft)]">
+            {t('¿Tienes un negocio y prefieres que te hagamos la web? Desde 500 USD, pago único. ', 'Own a business and prefer we build it for you? From 500 USD, one-time. ')}
+            <button type="button" onClick={onOpenBooking} className="underline underline-offset-4 cursor-pointer">{t('Agenda una llamada', 'Book a call')}</button>
+          </p>
         </section>
 
         {/* Preguntas */}

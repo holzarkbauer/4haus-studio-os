@@ -12,6 +12,7 @@
 import type { Express, Request, Response, NextFunction } from 'express';
 import { getAuth } from 'firebase-admin/auth';
 import { adminApp } from './firebaseAdmin.ts';
+import { rememberUser } from './userDirectory.ts';
 
 const ANON_ID = /^anon_[a-z0-9]{6,40}$/i;
 
@@ -74,6 +75,8 @@ export function registerAuth(app: Express, onVerified?: (workspaceId: string) =>
       try {
         const decoded = await adminAuth().verifyIdToken(token);
         info = { uid: decoded.uid, workspaceId: decoded.uid, verified: true };
+        // Para que José encuentre la cuenta por su correo al recargarle saldo.
+        void rememberUser(decoded.uid, decoded.email).catch(() => {});
       } catch {
         return deny(res, 401, 'Tu sesión venció o no es válida. Vuelve a iniciar sesión con Google.');
       }

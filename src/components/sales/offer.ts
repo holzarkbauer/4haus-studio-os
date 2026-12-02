@@ -10,27 +10,96 @@ export type L = 'es' | 'en';
 export type T2 = Record<L, string>;
 
 export const OFFER = {
+  /** Precio de entrada de la sales page (Pack Inicial). */
   price: 7,
   /** Video de ventas (VSL). Pega aquí la dirección del video cuando esté grabado (mp4 o YouTube). */
   vslUrl: '',
   /** Video tutorial de la plataforma (mismo estilo). */
   tutorialUrl: '',
-  /** Créditos al mes del Plan Creador (propuesta: confírmalo antes de publicar). */
-  monthlyCredits: 15,
 };
+
+/**
+ * Planes de 4haus Studio. Deben coincidir con server/siteCredits.ts (PACKS).
+ * Una maqueta = una web creada con IA (con marca de agua). Una descarga = una web final
+ * sin marca de agua, o un prompt premium.
+ */
+export type PlanId = 'gratis' | 'pack-inicial' | 'plan-creador' | 'comunidad';
+export interface Plan {
+  id: PlanId;
+  /** Paquete con el que se guarda el lead en el CRM. */
+  leadPackage: string;
+  name: T2;
+  price: number;
+  note: T2;
+  items: T2[];
+}
+
+export const PLANS: Plan[] = [
+  {
+    id: 'gratis',
+    leadPackage: '',
+    name: { es: 'Gratis', en: 'Free' },
+    price: 0,
+    note: { es: 'para siempre', en: 'forever' },
+    items: [
+      { es: '7 prompts de plantillas para construir en Google AI Studio', en: '7 template prompts to build in Google AI Studio' },
+      { es: '1 maqueta con IA (con marca de agua)', en: '1 AI mockup (watermarked)' },
+      { es: 'Tutoriales en la zona Aprender', en: 'Tutorials in the Learn area' },
+    ],
+  },
+  {
+    id: 'pack-inicial',
+    leadPackage: 'pack-inicial-7',
+    name: { es: 'Pack Inicial', en: 'Starter Pack' },
+    price: 7,
+    note: { es: 'pago único', en: 'one-time' },
+    items: [
+      { es: '7 maquetas con IA (con marca de agua)', en: '7 AI mockups (watermarked)' },
+      { es: '2 descargas de webs finales para vender a negocios', en: '2 final website downloads to sell to businesses' },
+      { es: 'Pide cambios en palabras simples (hasta 20 al día)', en: 'Ask for changes in plain words (up to 20 a day)' },
+    ],
+  },
+  {
+    id: 'plan-creador',
+    leadPackage: 'plan-creador-27',
+    name: { es: 'Plan Creador', en: 'Creator Plan' },
+    price: 27,
+    note: { es: 'pago único, hasta agotar tu saldo', en: 'one-time, until your balance runs out' },
+    items: [
+      { es: '30 maquetas con IA', en: '30 AI mockups' },
+      { es: '10 descargas: webs finales o prompts premium', en: '10 downloads: final websites or premium prompts' },
+      { es: 'Todas las plantillas y estilos 3D', en: 'All templates and 3D styles' },
+      { es: 'Cuando se acabe, renuevas o te unes a la Comunidad', en: 'When it runs out, renew or join the Community' },
+    ],
+  },
+  {
+    id: 'comunidad',
+    leadPackage: 'comunidad-47',
+    name: { es: 'Comunidad', en: 'Community' },
+    price: 47,
+    note: { es: 'al mes', en: 'a month' },
+    items: [
+      { es: '15 maquetas y 5 descargas cada mes', en: '15 mockups and 5 downloads every month' },
+      { es: 'Clases en vivo: agentes de WhatsApp, apps, video con IA y ventas', en: 'Live classes: WhatsApp agents, apps, AI video and sales' },
+      { es: 'Acompañamiento de José y otros creadores', en: 'Support from José and other creators' },
+    ],
+  },
+];
+
+export const planById = (id: string) => PLANS.find((p) => p.id === id) || PLANS[1];
 
 export interface Included {
   title: T2;
   text: T2;
 }
 
-/** Lo que incluye el Plan Creador de 7 USD/mes. Todo existe hoy en la plataforma. */
+/** Lo que recibe con el Pack Inicial de 7 USD. Todo existe hoy en la plataforma. */
 export const INCLUDED: Included[] = [
   {
     title: { es: 'Crea webs con portada 3D usando IA', en: 'Create websites with 3D heroes using AI' },
     text: {
-      es: `Describe el negocio y en 1 a 3 minutos tienes la maqueta. ${OFFER.monthlyCredits} créditos al mes: una web básica usa 1, una completa 2.`,
-      en: `Describe the business and get the mockup in 1 to 3 minutes. ${OFFER.monthlyCredits} credits a month: a basic site uses 1, a full site 2.`,
+      es: 'Describe el negocio y en 1 a 3 minutos tienes la maqueta. 7 maquetas y 2 descargas de webs finales para empezar a vender.',
+      en: 'Describe the business and get the mockup in 1 to 3 minutes. 7 mockups and 2 final downloads to start selling.',
     },
   },
   {
@@ -68,8 +137,12 @@ export const FAQ: { q: T2; a: T2 }[] = [
     a: { es: 'Activamos tu cuenta y entras a 4haus Studio con tu correo de Google. Desde ese momento puedes crear tu primera web.', en: 'We activate your account and you sign in to 4haus Studio with your Google email. You can create your first website right away.' },
   },
   {
-    q: { es: '¿Puedo cancelar cuando quiera?', en: 'Can I cancel anytime?' },
-    a: { es: 'Sí. El plan se renueva cada mes y puedes cancelarlo cuando quieras; sigue activo hasta el final del mes pagado.', en: 'Yes. The plan renews monthly and you can cancel anytime; it stays active until the end of the paid month.' },
+    q: { es: '¿Es una suscripción?', en: 'Is it a subscription?' },
+    a: { es: 'No. El Pack Inicial (7 USD) y el Plan Creador (27 USD) son pagos únicos: usas tu saldo de maquetas y descargas a tu ritmo. Solo la Comunidad (47 USD) es mensual y puedes cancelarla cuando quieras.', en: 'No. The Starter Pack (7 USD) and the Creator Plan (27 USD) are one-time payments: you use your mockups and downloads at your own pace. Only the Community (47 USD) is monthly and you can cancel anytime.' },
+  },
+  {
+    q: { es: '¿Qué es una maqueta y qué es una descarga?', en: 'What is a mockup and what is a download?' },
+    a: { es: 'Una maqueta es una web creada con IA que ves con marca de agua. Una descarga es la web final sin marca de agua, lista para entregar a tu cliente. Bajar otra vez la misma web no gasta otra descarga.', en: 'A mockup is an AI-made website you see with a watermark. A download is the final website without the watermark, ready to deliver. Downloading the same website again does not use another download.' },
   },
   {
     q: { es: '¿4haus se queda con parte de mis ventas?', en: 'Does 4haus take a cut of my sales?' },

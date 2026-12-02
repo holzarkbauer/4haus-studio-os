@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, Mic2, Search, Sparkles, LayoutTemplate, MessageCircle } from 'lucide-react';
 import { CheckoutCard, FaqList, IncludedList, LangSwitch, Logo, PreviewWindow, SalesFooter, VslFrame } from './SalesParts';
-import { OFFER, STEPS, TESTIMONIALS, type L } from './offer';
+import { OFFER, STEPS, TESTIMONIALS, type L, type PlanId } from './offer';
 
-// 4haus.us/landing — sales page del Plan Creador (7 USD/mes) con video de ventas (VSL).
+// 4haus.us/landing — sales page del Pack Inicial (7 USD, pago único) con video de ventas (VSL).
 // Estructura: oferta + video arriba, compra a la vista, mecanismo en 4 pasos, lo que incluye,
 // para quién es, resumen con precio y preguntas. Sin testimonios inventados.
 
 export function SalesLanding({ lang, onSetLang }: { lang: L; onSetLang: (l: L) => void }) {
+  // /landing?plan=plan-creador o ?plan=comunidad abre el formulario con ese plan elegido.
+  const [initialPlan] = useState<PlanId>(() => {
+    const p = new URLSearchParams(window.location.search).get('plan');
+    return p === 'plan-creador' || p === 'comunidad' ? p : 'pack-inicial';
+  });
   const t = (es: string, en: string) => (lang === 'en' ? en : es);
   useEffect(() => {
     document.title = t(`4haus Studio — Empieza por ${OFFER.price} USD`, `4haus Studio — Start for ${OFFER.price} USD`);
@@ -100,10 +105,10 @@ export function SalesLanding({ lang, onSetLang }: { lang: L; onSetLang: (l: L) =
               <IncludedList lang={lang} />
               <div className="mt-7 border-y-2 border-black py-4 text-center">
                 <p className="s-display text-3xl font-bold">{t(`Hoy: ${OFFER.price} USD`, `Today: ${OFFER.price} USD`)}</p>
-                <p className="text-sm text-[var(--s-muted)]">{t('al mes · cancela cuando quieras', 'a month · cancel anytime')}</p>
+                <p className="text-sm text-[var(--s-muted)]">{t('pago único · 7 maquetas y 2 descargas', 'one-time · 7 mockups and 2 downloads')}</p>
               </div>
             </div>
-            <CheckoutCard lang={lang} />
+            <CheckoutCard lang={lang} planId={initialPlan} />
           </div>
         </div>
       </header>
@@ -223,12 +228,12 @@ export function SalesLanding({ lang, onSetLang }: { lang: L; onSetLang: (l: L) =
       <section className="px-3 pt-4">
         <div className="mx-auto max-w-6xl rounded-[32px] border border-[var(--s-line)] px-5 py-14 sm:px-10">
           <p className="text-center text-sm text-[var(--s-muted)]">{t('Resumen de lo que recibes con el', 'Recap of what you get with the')}</p>
-          <h2 className="s-display text-center text-4xl font-semibold sm:text-5xl">{t('Plan Creador', 'Creator plan')}</h2>
+          <h2 className="s-display text-center text-4xl font-semibold sm:text-5xl">{t('Pack Inicial', 'Starter Pack')}</h2>
           <div className="mt-10 grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-center">
             <IncludedList lang={lang} />
             <div className="rounded-3xl border border-[var(--s-line)] p-6 text-center">
               <p className="s-display text-4xl font-bold">{OFFER.price} USD</p>
-              <p className="text-sm text-[var(--s-muted)]">{t('al mes · cancela cuando quieras', 'a month · cancel anytime')}</p>
+              <p className="text-sm text-[var(--s-muted)]">{t('pago único · 7 maquetas y 2 descargas', 'one-time · 7 mockups and 2 downloads')}</p>
               <button type="button" onClick={goBuy} className="s-btn-red mt-5 w-full">{t('Quiero empezar ahora', 'I want to start now')}</button>
               <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[var(--s-muted)]"><Check className="h-3.5 w-3.5" />{t('Lo que cobras a tus clientes es 100% tuyo', 'What you charge clients is 100% yours')}</p>
             </div>
