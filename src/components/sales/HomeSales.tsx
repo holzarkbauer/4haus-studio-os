@@ -410,7 +410,7 @@ export function HomeSales({ lang, onSetLang, onOpenApp, onOpenBooking }: Props) 
                       <CineButton onClick={onOpenApp}>{t('Empezar gratis', 'Start free')}</CineButton>
                     ) : (
                       <CineButton href={pl.id === 'pack-inicial' ? '/landing' : `/landing?plan=${pl.id}#empezar`} solid={featured}>
-                        {t(`Elegir ${pl.name.es}`, `Choose ${pl.name.en}`)}
+                        {t('Elegir', 'Choose')}
                       </CineButton>
                     )}
                   </div>
