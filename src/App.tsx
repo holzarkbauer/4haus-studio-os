@@ -32,6 +32,7 @@ import { ProjectPreloadPayload } from './types/leadNichoTypes';
 import { Language, BackgroundTheme } from './types';
 import { detectInitialLanguage, rememberLanguage } from './i18n/languages';
 import { SalesLanding } from './components/sales/SalesLanding';
+import { VocesPage } from './components/voces/VocesPage';
 import { HomeSales } from './components/sales/HomeSales';
 import { SpotifyProvider } from './context/SpotifyContext';
 import { SpotifyMiniPlayer } from './components/SpotifyMiniPlayer';
@@ -143,10 +144,12 @@ export default function App() {
   });
 
   // Routing state between 4haus.us (Landing) and 4haus.us/app (Studio OS Workbench)
-  const [currentRoute, setCurrentRoute] = useState<'landing' | 'app' | 'sales'>(() => {
+  const [currentRoute, setCurrentRoute] = useState<'landing' | 'app' | 'sales' | 'voces'>(() => {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname.toLowerCase();
       const hash = window.location.hash.toLowerCase();
+      // 4haus.us/voces = lector del add-on de Voces.
+      if (path === '/voces' || path.startsWith('/voces/')) return 'voces';
       // 4haus.us/landing = sales page del Plan Creador (7 USD) con video de ventas.
       if (path === '/landing' || path.startsWith('/landing/')) return 'sales';
       // 4haus.us/creadores abre directamente el Programa de creadores (enlace para Instagram).
@@ -186,7 +189,9 @@ export default function App() {
     const handlePopState = () => {
       const path = window.location.pathname.toLowerCase();
       const hash = window.location.hash.toLowerCase();
-      if (path.includes('/app') || hash === '#app') {
+      if (path === '/voces' || path.startsWith('/voces/')) {
+        setCurrentRoute('voces');
+      } else if (path.includes('/app') || hash === '#app') {
         setCurrentRoute('app');
       } else {
         setCurrentRoute('landing');
@@ -239,7 +244,9 @@ export default function App() {
 
   // Document Title update
   useEffect(() => {
-    if (currentRoute === 'landing') {
+    if (currentRoute === 'voces') {
+      document.title = lang === 'en' ? '4haus Voices' : '4haus Voces';
+    } else if (currentRoute === 'landing') {
       document.title = "4haus Studio — Páginas Web, Agentes de IA y Sistemas para Empresas";
     } else {
       document.title = lang === 'en' 
@@ -265,7 +272,9 @@ export default function App() {
       <div className="relative min-h-screen bg-transparent selection:bg-white selection:text-black overflow-x-clip">
         
         {/* Render either 4haus.us (Landing) or 4haus.us/app (Studio OS Workbench) */}
-        {currentRoute === 'sales' ? (
+        {currentRoute === 'voces' ? (
+          <VocesPage lang={lang === 'en' ? 'en' : 'es'} />
+        ) : currentRoute === 'sales' ? (
           <SalesLanding lang={lang === 'en' ? 'en' : 'es'} onSetLang={setLang} />
         ) : currentRoute === 'landing' ? (
           <HomeSales

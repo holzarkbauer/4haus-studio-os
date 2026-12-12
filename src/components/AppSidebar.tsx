@@ -338,6 +338,8 @@ export function AppSidebar({
             { id: 'team-config', label: t.teamSettings, icon: Settings2 },
             { id: 'newsletter', label: t.newsletter, icon: Mail },
             { id: 'tutoriales', label: t.tutorials, icon: Play },
+            // Enlace discreto al add-on de Voces (página aparte en /voces).
+            { id: 'voces', label: lang === 'en' ? 'Voices' : 'Voces', icon: Mic2 },
           ].map((item) => {
             const Icon = item.icon;
             const isActive = activeItem === item.id;
@@ -349,6 +351,8 @@ export function AppSidebar({
                     onOpenNewsletter();
                   } else if (item.id === 'tutoriales') {
                     onOpenTutorials();
+                  } else if (item.id === 'voces') {
+                    window.location.assign('/voces');
                   } else if (item.id === 'facturacion') {
                     onOpenTeamDashboard('billing');
                   } else if (item.id === 'team-config') {

@@ -98,6 +98,7 @@ function assertChars(n: unknown): number {
 }
 
 const nowIso = () => new Date().toISOString();
+const accessId = (uid: string, voiceId: string) => `${uid}_${voiceId}`;
 
 // ---------------------------------------------------------------- respaldo en memoria
 
@@ -166,6 +167,40 @@ export async function getVoiceWallet(uid: string): Promise<VoiceWallet> {
   return snap.exists ? (snap.data() as VoiceWallet) : { uid: u, char_balance: 0, updated_at: '' };
 }
 
+/** Saldo de regalo al crear la billetera (una sola vez, solo usuarios reales). */
+export const VOICE_WELCOME_CHARS = 1000;
+/** Voz que queda desbloqueada al crear la billetera. */
+export const VOICE_WELCOME_VOICE = 'valeria_soporte';
+
+/**
+ * Crea voice_wallets/{uid} la primera vez (con VOICE_WELCOME_CHARS) y desbloquea solo
+ * VOICE_WELCOME_VOICE. Si ya existe, no cambia nada. Atómico: dos peticiones a la vez no regalan
+ * el saldo dos veces.
+ */
+export async function ensureVoiceWallet(uid: string): Promise<{ wallet: VoiceWallet; created: boolean }> {
+  const u = assertRealUid(uid);
+  const db = serverDb();
+  const now = nowIso();
+  const fresh: VoiceWallet = { uid: u, char_balance: VOICE_WELCOME_CHARS, updated_at: now };
+  const welcomeAccess: VoiceUserAccess = { uid: u, voice_id: VOICE_WELCOME_VOICE, granted_at: now };
+  if (!db) {
+    const existing = mem.wallets.get(u);
+    if (existing) return { wallet: { ...existing }, created: false };
+    mem.wallets.set(u, fresh);
+    if (!mem.access.has(accessId(u, VOICE_WELCOME_VOICE))) mem.access.set(accessId(u, VOICE_WELCOME_VOICE), welcomeAccess);
+    return { wallet: { ...fresh }, created: true };
+  }
+  const walletRef = db.collection(VOICE_COLLECTIONS.wallets).doc(u);
+  const accessRef = db.collection(VOICE_COLLECTIONS.access).doc(accessId(u, VOICE_WELCOME_VOICE));
+  return db.runTransaction(async (t) => {
+    const [w, a] = await Promise.all([t.get(walletRef), t.get(accessRef)]);
+    if (w.exists) return { wallet: w.data() as VoiceWallet, created: false };
+    t.set(walletRef, { ...fresh, created_at: now });
+    if (!a.exists) t.set(accessRef, welcomeAccess);
+    return { wallet: fresh, created: true };
+  });
+}
+
 /**
  * Descuenta caracteres de forma atómica. Si no alcanza, lanza InsufficientCharsError y no cambia
  * nada (nunca deja saldos negativos). Devuelve el saldo resultante.
@@ -213,8 +248,6 @@ export async function creditVoiceChars(uid: string, chars: number): Promise<numb
 
 // ---------------------------------------------------------------- acceso a voces
 
-const accessId = (uid: string, voiceId: string) => `${uid}_${voiceId}`;
-
 export async function grantVoiceAccess(uid: string, voiceId: string): Promise<VoiceUserAccess> {
   const u = assertRealUid(uid);
   const v = assertVoiceId(voiceId);
@@ -232,6 +265,15 @@ export async function grantVoiceAccess(uid: string, voiceId: string): Promise<Vo
     if (err?.code === 6 || /already exists/i.test(String(err?.message))) return (await ref.get()).data() as VoiceUserAccess;
     throw err;
   }
+}
+
+/** IDs de las voces que el usuario tiene desbloqueadas. */
+export async function listUserVoiceAccess(uid: string): Promise<string[]> {
+  const u = assertRealUid(uid);
+  const db = serverDb();
+  if (!db) return [...mem.access.values()].filter((a) => a.uid === u).map((a) => a.voice_id);
+  const snap = await db.collection(VOICE_COLLECTIONS.access).where('uid', '==', u).get();
+  return snap.docs.map((d) => String(d.get('voice_id')));
 }
 
 export async function hasVoiceAccess(uid: string, voiceId: string): Promise<boolean> {
