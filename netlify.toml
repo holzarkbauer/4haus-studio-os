@@ -1,15 +1,30 @@
-# Página de 4haus Studio en Netlify (www.4haus.us).
+# 4haus.us en Netlify: la web de la agencia (web/site) en la portada y la app 4haus Studio en /app.
 # El servidor (IA, datos) vive en Render; su dirección se pone en la variable
 # VITE_API_BASE_URL del panel de Netlify (p. ej. https://4haus-studio-api.onrender.com).
 [build]
-  command = "npm run build"
+  command = "bash web/build.sh"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
 
-# Aplicación de una sola página: cualquier ruta abre index.html.
+# Spotify vuelve a la portada con ?code= o ?error=: eso lo atiende la app.
+[[redirects]]
+  from = "/"
+  to = "/app.html"
+  status = 200
+  force = true
+  query = {code = ":code"}
+
+[[redirects]]
+  from = "/"
+  to = "/app.html"
+  status = 200
+  force = true
+  query = {error = ":error"}
+
+# Cualquier otra ruta que no sea de la web abre la app.
 [[redirects]]
   from = "/*"
-  to = "/index.html"
+  to = "/app.html"
   status = 200
